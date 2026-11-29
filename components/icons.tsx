@@ -73,38 +73,3 @@ export function Contrast(props: IconProps) {
     </Svg>
   );
 }
-
-/** The PaidMCP mark: a lime tile with the "p." face. */
-export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="6" fill="var(--fill)" />
-      <rect x="8" y="7" width="3" height="15" rx="1.5" fill="var(--fill-ink)" />
-      <circle
-        cx="14.5"
-        cy="12"
-        r="5"
-        fill="none"
-        stroke="var(--fill-ink)"
-        strokeWidth="3"
-      />
-      <rect
-        x="12.6"
-        y="10.3"
-        width="1.2"
-        height="3"
-        rx="0.6"
-        fill="var(--fill-ink)"
-      />
-      <rect
-        x="15.3"
-        y="10.3"
-        width="1.2"
-        height="3"
-        rx="0.6"
-        fill="var(--fill-ink)"
-      />
-      <circle cx="20.6" cy="19.4" r="1.7" fill="var(--fill-ink)" />
-    </svg>
-  );
-}

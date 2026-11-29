@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
-import { OgLogo } from "../components/og";
+import { Logo } from "@/components/Logo";
+import { brand } from "@/lib/brand";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
@@ -12,12 +13,10 @@ export default function AppleIcon() {
         width: "100%",
         height: "100%",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#D2FF4D",
+        backgroundColor: brand.lime,
       }}
     >
-      <OgLogo size={180} />
+      <Logo size={180} fill={brand.lime} ink={brand.ink} />
     </div>,
     size,
   );

@@ -1,17 +1,16 @@
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
-import {
-  getMcp,
-  isLive,
-  mcps,
-  money,
-  payLabel,
-  priceRange,
-} from "../../../components/directory";
-import { og, OG_SIZE, OgFrame, ogFonts } from "../../../components/og";
+import { brand } from "@/lib/brand";
+import { toCard } from "@/lib/card";
+import { getMcp, mcps } from "@/lib/directory";
+import { OG_SIZE, OgFrame, ogFonts } from "@/lib/og";
 
 export const alt = "A paid MCP server on PaidMCP, with its per-call prices";
 export const size = OG_SIZE;
 export const contentType = "image/png";
+
+// Only listings get an image; anything else is a 404, not a render on demand.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return mcps.map((mcp) => ({ id: mcp.id }));
@@ -28,38 +27,26 @@ export default async function Image({
 }) {
   const { id } = await params;
   const mcp = getMcp(id);
-  const fonts = await ogFonts();
+  if (!mcp) notFound();
 
-  if (!mcp) {
-    return new ImageResponse(
-      <OgFrame label="paidmcp.dev">
-        <span style={{ fontSize: 80, letterSpacing: -3 }}>
-          Paid MCP servers
-        </span>
-        <span />
-      </OgFrame>,
-      { ...size, fonts },
-    );
-  }
-
-  const tools = mcp.tools.slice(0, 3);
-  const extra = mcp.tools.length - tools.length;
+  // The same strings the listing's card shows in the directory.
+  const card = toCard(mcp);
 
   return new ImageResponse(
-    <OgFrame label={isLive(mcp) ? "live · paid MCP server" : "example server"}>
+    <OgFrame label={card.live ? "live · paid MCP server" : "example server"}>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <span style={{ fontSize: 72, lineHeight: 1.05, letterSpacing: -3 }}>
-          {clip(mcp.name, 30)}
+          {clip(card.name, 30)}
         </span>
         <span
           style={{
             fontFamily: "JetBrains Mono",
             fontSize: 25,
             lineHeight: 1.4,
-            color: og.muted,
+            color: brand.muted,
           }}
         >
-          {clip(mcp.tagline, 88)}
+          {clip(card.tagline, 88)}
         </span>
       </div>
       <div
@@ -71,7 +58,7 @@ export default async function Image({
           fontSize: 26,
         }}
       >
-        {tools.map((tool) => (
+        {card.tools.map((tool) => (
           <div
             key={tool.name}
             style={{ display: "flex", alignItems: "center", gap: 16 }}
@@ -81,10 +68,10 @@ export default async function Image({
               style={{
                 flex: 1,
                 height: 0,
-                borderBottom: `2px dashed ${og.line2}`,
+                borderBottom: `2px dashed ${brand.line2}`,
               }}
             />
-            <span style={{ color: og.lime }}>{money(tool.priceUsdt)}</span>
+            <span style={{ color: brand.lime }}>{tool.price}</span>
           </div>
         ))}
         <div
@@ -93,19 +80,16 @@ export default async function Image({
             justifyContent: "space-between",
             marginTop: 10,
             paddingTop: 22,
-            borderTop: `2px solid ${og.line}`,
+            borderTop: `2px solid ${brand.line}`,
             fontSize: 22,
-            color: og.faint,
+            color: brand.faint,
           }}
         >
-          <span>
-            {extra > 0 ? `+${extra} more · ` : ""}
-            {priceRange(mcp.tools)} per call
-          </span>
-          <span>{clip(payLabel(mcp), 40)}</span>
+          <span>{card.pricing}</span>
+          <span>{clip(card.pay, 40)}</span>
         </div>
       </div>
     </OgFrame>,
-    { ...size, fonts },
+    { ...size, fonts: await ogFonts() },
   );
 }

@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
-import { SiteFooter } from "../components/SiteFooter";
-import { SiteHeader } from "../components/SiteHeader";
-import { SITE_NAME, SITE_URL } from "../components/site";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { home } from "@/lib/content/home";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { themeColors, themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
+// Variable fonts: one file per family covers every weight used.
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
@@ -13,64 +16,31 @@ const inter = Inter({
 });
 const grotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   variable: "--font-grotesk",
   display: "swap",
 });
+// Used for labels and code, so it can arrive after first paint.
 const jbmono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
   variable: "--font-jbmono",
   display: "swap",
+  preload: false,
 });
 
-const title = "Paid MCP servers, pay per call with x402";
-const description =
-  "The open directory of paid MCP servers. Compare per-call prices, connect in one step, and let your AI agent pay in stablecoins over x402. No signup, no API keys.";
-
+// Defaults only. Each page sets its own title, description, canonical URL and
+// share card with pageMetadata() from lib/metadata.ts.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${title} | ${SITE_NAME}`,
+    default: `${home.metaTitle} | ${SITE_NAME}`,
     template: `%s | ${SITE_NAME}`,
   },
-  description,
+  description: home.summary,
   applicationName: SITE_NAME,
-  keywords: [
-    "paid MCP servers",
-    "x402 MCP servers",
-    "MCP server directory",
-    "pay per call API for AI agents",
-    "monetize MCP server",
-    "x402",
-  ],
-  openGraph: {
-    title,
-    description,
-    url: SITE_URL,
-    siteName: SITE_NAME,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b0c0a" },
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f0" },
-  ],
-};
-
-// Runs before first paint so the saved (or system) theme never flashes.
-const themeScript = `(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.dataset.theme=t})()`;
+export const viewport: Viewport = { themeColor: themeColors };
 
 export default function RootLayout({
   children,
@@ -78,13 +48,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
+    // The theme script sets data-theme before React hydrates.
     <html
       lang="en"
       className={`${inter.variable} ${grotesk.variable} ${jbmono.variable}`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex min-h-screen flex-col bg-bg font-sans text-ink">
         <SiteHeader />

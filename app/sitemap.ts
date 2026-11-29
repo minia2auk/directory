@@ -1,21 +1,21 @@
 import type { MetadataRoute } from "next";
-import { mcps } from "../components/directory";
-import { SITE_URL } from "../components/site";
+import { mcps } from "@/lib/directory";
+import { mcpPath } from "@/lib/format";
+import { GUIDE_SLUGS, SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticPages: MetadataRoute.Sitemap = [
+  return [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/connect`, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${SITE_URL}/build`, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${SITE_URL}/submit`, changeFrequency: "weekly", priority: 0.7 },
+    ...GUIDE_SLUGS.map((slug) => ({
+      url: `${SITE_URL}/${slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
+    ...mcps.map((mcp) => ({
+      url: `${SITE_URL}${mcpPath(mcp.id)}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+      lastModified: mcp.addedAt,
+    })),
   ];
-
-  const listingPages: MetadataRoute.Sitemap = mcps.map((mcp) => ({
-    url: `${SITE_URL}/mcp/${mcp.id}`,
-    changeFrequency: "weekly",
-    priority: 0.8,
-    ...(mcp.addedAt ? { lastModified: mcp.addedAt } : {}),
-  }));
-
-  return [...staticPages, ...listingPages];
 }

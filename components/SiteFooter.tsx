@@ -1,7 +1,35 @@
 import Link from "next/link";
-import { GITHUB } from "./site";
+import { ExternalLink } from "@/components/ui/ExternalLink";
+import { GITHUB } from "@/lib/site";
 
-const label = "pm-eyebrow mb-1 text-faint";
+const groups = [
+  {
+    label: "Directory",
+    links: [
+      { href: "/", label: "Browse servers" },
+      { href: "/connect", label: "Connect and pay" },
+      { href: "/build", label: "Build a server" },
+      { href: "/submit", label: "Submit a listing" },
+    ],
+  },
+  {
+    label: "For agents",
+    // Plain files, so ordinary anchors and not client-side navigation.
+    files: [
+      { href: "/llms.txt", label: "llms.txt" },
+      { href: "/llms-full.txt", label: "llms-full.txt" },
+      { href: "/directory.json", label: "directory.json" },
+    ],
+  },
+  {
+    label: "Open source",
+    external: [
+      { href: GITHUB.template, label: "Server template" },
+      { href: GITHUB.client, label: "paidmcp-client" },
+      { href: GITHUB.examples, label: "Examples" },
+    ],
+  },
+];
 
 export function SiteFooter() {
   return (
@@ -14,47 +42,36 @@ export function SiteFooter() {
               The open directory of MCP servers that charge per call over x402.
             </p>
           </div>
-          <nav aria-label="Directory" className="flex flex-col">
-            <span className={label}>Directory</span>
-            <Link href="/" className="pm-footlink">
-              Browse servers
-            </Link>
-            <Link href="/connect" className="pm-footlink">
-              Connect and pay
-            </Link>
-            <Link href="/build" className="pm-footlink">
-              Build a server
-            </Link>
-            <Link href="/submit" className="pm-footlink">
-              Submit a listing
-            </Link>
-          </nav>
-          <nav aria-label="For agents" className="flex flex-col">
-            <span className={label}>For agents</span>
-            <a href="/llms.txt" className="pm-footlink">
-              llms.txt
-            </a>
-            <a href="/llms-full.txt" className="pm-footlink">
-              llms-full.txt
-            </a>
-            <a href="/directory.json" className="pm-footlink">
-              directory.json
-            </a>
-          </nav>
-          <nav aria-label="Open source" className="flex flex-col">
-            <span className={label}>Open source</span>
-            <a href={GITHUB.template} className="pm-footlink">
-              Server template
-            </a>
-            <a href={GITHUB.client} className="pm-footlink">
-              paidmcp-client
-            </a>
-            <a href={GITHUB.examples} className="pm-footlink">
-              Examples
-            </a>
-          </nav>
+          {groups.map((group) => (
+            <nav
+              key={group.label}
+              aria-label={group.label}
+              className="flex flex-col"
+            >
+              <span className="pm-eyebrow mb-1 text-faint">{group.label}</span>
+              {group.links?.map((link) => (
+                <Link key={link.href} href={link.href} className="pm-footlink">
+                  {link.label}
+                </Link>
+              ))}
+              {group.files?.map((link) => (
+                <a key={link.href} href={link.href} className="pm-footlink">
+                  {link.label}
+                </a>
+              ))}
+              {group.external?.map((link) => (
+                <ExternalLink
+                  key={link.href}
+                  href={link.href}
+                  className="pm-footlink"
+                >
+                  {link.label}
+                </ExternalLink>
+              ))}
+            </nav>
+          ))}
         </div>
-        <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-5 text-[13px] text-faint">
+        <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-5 text-13 text-faint">
           <span>MIT licensed. Listings are maintained by their authors.</span>
           <span className="font-mono">built on x402</span>
         </div>

@@ -1,4 +1,4 @@
-export type FaqItem = { question: string; answer: string };
+import type { FaqItem } from "@/lib/content/types";
 
 export function Faq({ items }: { items: FaqItem[] }) {
   return (
@@ -11,16 +11,4 @@ export function Faq({ items }: { items: FaqItem[] }) {
       ))}
     </div>
   );
-}
-
-export function faqJsonLd(items: FaqItem[]): Record<string, unknown> {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: items.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
-    })),
-  };
 }

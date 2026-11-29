@@ -1,14 +1,19 @@
-import { CAPS } from "./site";
-import { money } from "./directory";
+import { CAPS, capOutcome, type CapOutcome } from "@/lib/caps";
+import { money, usd } from "@/lib/format";
+
+const capLine: Record<CapOutcome, string> = {
+  auto: `under ${usd(CAPS.confirmAbove)}, no prompt`,
+  confirm: `${usd(CAPS.confirmAbove)} or more, asks you first`,
+  refused: `over the ${usd(CAPS.perCall)} per-call cap`,
+};
 
 /**
- * The looping "one paid call" terminal: call, 402 quote, caps, paid.
- * It is an illustration of the flow, not a feed of real calls. Give it a new
- * `key` to restart the sequence (for example when another tool is picked).
+ * The looping "one paid call" terminal: call, 402 quote, caps, outcome.
+ * It illustrates the flow under the default caps; it is not a feed of real
+ * calls. Give it a new `key` to restart the sequence.
  */
 export function PaidCall({
   tool,
-  args,
   price,
   pay,
   header,
@@ -16,14 +21,16 @@ export function PaidCall({
   className = "",
 }: {
   tool: string;
-  args?: string;
   price: number;
+  /** How the server is paid, such as "USDC on Base". */
   pay: string;
   header: string;
+  /** A control for the header bar, such as a replay button. */
   action?: React.ReactNode;
   className?: string;
 }) {
-  const needsApproval = price >= CAPS.confirmAbove;
+  const outcome = capOutcome(price);
+  const paid = outcome !== "refused";
 
   return (
     <div className={`pm-term rounded-2xl shadow-(--lift) ${className}`}>
@@ -38,10 +45,7 @@ export function PaidCall({
       <div className="flex flex-col gap-3.5 px-4 pb-5 pt-4">
         <div className="pm-l1 flex flex-col gap-0.5">
           <span className="text-t-muted">01 call</span>
-          <span className="break-words">
-            {tool}
-            {args ? <span className="text-t-muted"> {args}</span> : null}
-          </span>
+          <span className="break-words">{tool}</span>
         </div>
         <div className="pm-l2 flex flex-col gap-0.5">
           <span className="text-t-warn">02 quote: 402 Payment Required</span>
@@ -52,27 +56,29 @@ export function PaidCall({
         <div className="pm-l3 flex flex-col gap-0.5">
           <span className="text-t-muted">03 your caps</span>
           <span>
-            {needsApproval
-              ? `$${CAPS.confirmAbove.toFixed(2)} or more, asks you first`
-              : `under $${CAPS.confirmAbove.toFixed(2)}, no prompt`}{" "}
-            <span className="text-t-muted">
-              (daily cap ${CAPS.daily.toFixed(2)})
-            </span>
+            {capLine[outcome]}{" "}
+            <span className="text-t-muted">(daily cap {usd(CAPS.daily)})</span>
           </span>
         </div>
         <div className="pm-l4 flex items-end justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-t-accent">04 paid: 200 OK</span>
+            <span className={paid ? "text-t-accent" : "text-t-warn"}>
+              {paid ? "04 paid: 200 OK" : "04 refused: nothing signed"}
+            </span>
             <span>
-              result returned
+              {paid ? "result returned" : "raise the cap to allow it"}
               <span className="pm-caret" aria-hidden="true" />
             </span>
           </div>
           <span
-            className="pm-stamp flex-none rounded-md border-[1.5px] border-t-accent px-2.5 py-1 text-xs font-medium tracking-widest text-t-accent"
+            className={`pm-stamp flex-none rounded-md border-[1.5px] px-2.5 py-1 text-xs font-medium tracking-widest ${
+              paid
+                ? "border-t-accent text-t-accent"
+                : "border-t-warn text-t-warn"
+            }`}
             aria-hidden="true"
           >
-            PAID {money(price)}
+            {paid ? `PAID ${money(price)}` : "OVER CAP"}
           </span>
         </div>
       </div>

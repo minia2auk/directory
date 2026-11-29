@@ -1,3 +1,5 @@
+import guides from "./guides.json";
+
 export const SITE_URL = "https://paidmcp.dev";
 export const SITE_NAME = "PaidMCP";
 
@@ -9,13 +11,14 @@ export const GITHUB = {
   examples: "https://github.com/paidmcp/examples",
 };
 
-/** paidmcp-client's default spend controls, in US dollars. */
-export const CAPS = {
-  perCall: 0.25,
-  session: 5,
-  daily: 10,
-  confirmAbove: 0.05,
-};
+/**
+ * The guide pages, by path segment. lib/guides.json is the one list: it also
+ * feeds the Markdown rewrites in next.config.js, the sitemap and llms.txt.
+ */
+export const GUIDE_SLUGS: string[] = guides;
+
+/** The listing used as the worked example in the guides. */
+export const EXAMPLE_LISTING_ID = "crypto-prices";
 
 /**
  * The command that installs the PaidMCP agent skill (skills/paidmcp/SKILL.md),

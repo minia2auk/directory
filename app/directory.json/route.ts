@@ -1,5 +1,5 @@
-import data from "../../directory.json";
-import chains from "../../chains.json";
+import chains from "@/chains.json";
+import data from "@/directory.json";
 
 export const dynamic = "force-static";
 

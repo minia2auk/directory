@@ -21,10 +21,7 @@ export function CopyButton({
     [],
   );
 
-  const copy = async (event: React.MouseEvent) => {
-    // Cards are links; a copy button inside one must not follow the link.
-    event.preventDefault();
-    event.stopPropagation();
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {

@@ -1,29 +1,11 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "../components/site";
+import { SITE_URL } from "@/lib/site";
 
-// AI search crawlers and the fetchers that act for a user in a chat. They are
-// already covered by "*"; naming them makes the intent explicit and survives
-// a later change to the general rule.
-const aiAgents = [
-  "OAI-SearchBot",
-  "ChatGPT-User",
-  "GPTBot",
-  "ClaudeBot",
-  "Claude-SearchBot",
-  "Claude-User",
-  "PerplexityBot",
-  "Perplexity-User",
-  "Google-Extended",
-  "Applebot-Extended",
-  "CCBot",
-];
-
+// Everything is open to every crawler, AI search crawlers and chat fetchers
+// included, so no agent needs a rule of its own.
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      { userAgent: "*", allow: "/" },
-      { userAgent: aiAgents, allow: "/" },
-    ],
+    rules: { userAgent: "*", allow: "/" },
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   };

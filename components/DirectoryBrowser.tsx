@@ -1,97 +1,116 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { Chain } from "./chains";
-import { isLive, type Mcp } from "./directory";
-import { Search } from "./icons";
-import { McpCard } from "./McpCard";
+import { Search } from "@/components/icons";
+import { McpCard } from "@/components/McpCard";
+import { ChipGroup } from "@/components/ui/ChipGroup";
+import type { CardData } from "@/lib/card";
+import type { Chain } from "@/lib/chains";
+import { home } from "@/lib/content/home";
 
 type ListingType = "all" | "live" | "example";
+type Filters = { query: string; type: ListingType; chain: string };
 
-const types: { id: ListingType; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "live", label: "Live" },
-  { id: "example", label: "Examples" },
-];
+const noFilters: Filters = { query: "", type: "all", chain: "all" };
+const URL_WRITE_DELAY_MS = 300;
 
-function matches(mcp: Mcp, query: string, type: ListingType, chain: string) {
-  const haystack = [
-    mcp.name,
-    mcp.tagline,
-    mcp.description,
-    mcp.author,
-    ...mcp.tags,
-    ...mcp.tools.map((tool) => tool.name),
-  ]
-    .join(" ")
-    .toLowerCase();
+function matchesType(card: CardData, type: ListingType): boolean {
+  return type === "all" || card.live === (type === "live");
+}
+
+function filtersFromParams(params: URLSearchParams, chains: Chain[]): Filters {
+  const type = params.get("type");
+  const chain = params.get("chain");
+  return {
+    query: params.get("q") ?? "",
+    type: type === "live" || type === "example" ? type : "all",
+    chain: chain && chains.some((item) => item.id === chain) ? chain : "all",
+  };
+}
+
+function searchString(filters: Filters): string {
+  const params = new URLSearchParams();
+  if (filters.query.trim()) params.set("q", filters.query.trim());
+  if (filters.type !== "all") params.set("type", filters.type);
+  if (filters.chain !== "all") params.set("chain", filters.chain);
+  return params.toString();
+}
+
+type Props = { cards: CardData[]; chains: Chain[] };
+
+/**
+ * The directory with search and filters. Filters start from the URL, so a
+ * shared link such as /?q=json&chain=base opens filtered, and the URL follows
+ * the filters as they change.
+ *
+ * Reading the URL makes this part client-rendered, so the page wraps it in
+ * <Suspense> with <DirectoryFallback>: the static HTML still holds every card.
+ */
+export function DirectoryBrowser({ cards, chains }: Props) {
+  const params = useSearchParams();
+  const [filters, setFilters] = useState(() =>
+    filtersFromParams(params, chains),
+  );
+
+  // Keep the address bar in step, after typing pauses: browsers rate-limit
+  // history updates and each one re-renders the router.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const search = searchString(filters);
+      if (search === window.location.search.slice(1)) return;
+      window.history.replaceState(
+        null,
+        "",
+        search ? `?${search}` : window.location.pathname,
+      );
+    }, URL_WRITE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [filters]);
+
   return (
-    (query === "" || haystack.includes(query)) &&
-    (type === "all" || isLive(mcp) === (type === "live")) &&
-    (chain === "all" || (mcp.chains ?? []).includes(chain))
+    <DirectoryView
+      cards={cards}
+      chains={chains}
+      filters={filters}
+      onChange={(change) => setFilters((value) => ({ ...value, ...change }))}
+    />
   );
 }
 
-/** Search and filters for the listings. Every card is in the server HTML. */
-export function DirectoryBrowser({
-  mcps,
+/** The unfiltered directory, shown in the static HTML and while loading. */
+export function DirectoryFallback({ cards, chains }: Props) {
+  return <DirectoryView cards={cards} chains={chains} filters={noFilters} />;
+}
+
+function DirectoryView({
+  cards,
   chains,
-}: {
-  mcps: Mcp[];
-  chains: Chain[];
+  filters,
+  onChange = () => {},
+}: Props & {
+  filters: Filters;
+  onChange?: (change: Partial<Filters>) => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState<ListingType>("all");
-  const [chain, setChain] = useState("all");
-
-  // Shared links such as /?q=json&chain=base still open filtered. The page
-  // itself is static, so the URL is read once in the browser.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get("q");
-    const c = params.get("chain");
-    const frame = requestAnimationFrame(() => {
-      if (q) setQuery(q);
-      if (c && chains.some((item) => item.id === c)) setChain(c);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [chains]);
-
-  const update = (next: { query?: string; chain?: string }) => {
-    const q = next.query ?? query;
-    const c = next.chain ?? chain;
-    if (next.query !== undefined) setQuery(next.query);
-    if (next.chain !== undefined) setChain(next.chain);
-    const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
-    if (c !== "all") params.set("chain", c);
-    const search = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      search ? `?${search}#directory` : window.location.pathname,
-    );
-  };
-
-  const shown = mcps.filter((mcp) =>
-    matches(mcp, query.trim().toLowerCase(), type, chain),
+  const query = filters.query.trim().toLowerCase();
+  const shown = cards.filter(
+    (card) =>
+      card.searchText.includes(query) &&
+      matchesType(card, filters.type) &&
+      (filters.chain === "all" || card.chains.includes(filters.chain)),
   );
-  const count = (id: ListingType) =>
-    mcps.filter((mcp) => id === "all" || isLive(mcp) === (id === "live"))
-      .length;
+  const count = (type: ListingType) =>
+    cards.filter((card) => matchesType(card, type)).length;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-2">
           <h2 className="pm-h2">Browse the directory</h2>
-          <p className="max-w-[60ch] text-[15px] text-muted">
-            Every listing answers a real x402 payment check before it appears
-            here, and again every day after.
-          </p>
+          <p className="max-w-[60ch] text-15 text-muted">{home.checked}</p>
         </div>
-        <p aria-live="polite" className="font-mono text-[13px] text-faint">
-          {shown.length} of {mcps.length} servers
+        <p aria-live="polite" className="font-mono text-13 text-faint">
+          {shown.length} of {cards.length} servers
         </p>
       </div>
 
@@ -100,64 +119,45 @@ export function DirectoryBrowser({
           <label className="sr-only" htmlFor="directory-search">
             Search servers, tools or tags
           </label>
-          <Search className="pointer-events-none absolute left-[15px] top-[15px] text-faint" />
+          <Search className="pointer-events-none absolute left-4 top-4 text-faint" />
           <input
             id="directory-search"
             type="search"
             className="pm-input"
             placeholder="Search servers, tools or tags"
-            value={query}
-            onChange={(event) => update({ query: event.target.value })}
+            value={filters.query}
+            onChange={(event) => onChange({ query: event.target.value })}
           />
         </div>
-        <div
-          role="group"
-          aria-label="Listing type"
-          className="flex flex-wrap gap-2"
-        >
-          {types.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="pm-chip"
-              aria-pressed={type === item.id}
-              onClick={() => setType(item.id)}
-            >
-              {item.label} {count(item.id)}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label="Chain" className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="pm-chip"
-            aria-pressed={chain === "all"}
-            onClick={() => update({ chain: "all" })}
-          >
-            Any chain
-          </button>
-          {chains.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="pm-chip"
-              aria-pressed={chain === item.id}
-              onClick={() => update({ chain: item.id })}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <ChipGroup
+          label="Listing type"
+          value={filters.type}
+          onChange={(type) => onChange({ type })}
+          options={[
+            { value: "all", label: `All ${count("all")}` },
+            { value: "live", label: `Live ${count("live")}` },
+            { value: "example", label: `Examples ${count("example")}` },
+          ]}
+        />
+        <ChipGroup
+          label="Chain"
+          value={filters.chain}
+          onChange={(chain) => onChange({ chain })}
+          options={[
+            { value: "all", label: "Any chain" },
+            ...chains.map((chain) => ({ value: chain.id, label: chain.label })),
+          ]}
+        />
       </div>
 
       <div className="pm-stagger grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {shown.map((mcp) => (
-          <McpCard key={mcp.id} mcp={mcp} />
+        {shown.map((card) => (
+          <McpCard key={card.id} card={card} />
         ))}
       </div>
 
       {shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-line-2 px-6 py-10 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line-2 px-6 py-10 text-center">
           <p className="pm-h3 text-lg">Nothing matches that yet</p>
           <p className="max-w-[46ch] text-sm text-muted">
             Try a tool name like &quot;json&quot; or &quot;price&quot;, or clear
@@ -167,10 +167,7 @@ export function DirectoryBrowser({
           <button
             type="button"
             className="pm-btn"
-            onClick={() => {
-              setType("all");
-              update({ query: "", chain: "all" });
-            }}
+            onClick={() => onChange(noFilters)}
           >
             Clear filters
           </button>

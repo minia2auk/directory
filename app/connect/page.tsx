@@ -1,36 +1,28 @@
-import type { Metadata } from "next";
-import { ConnectGuide } from "../../components/ConnectGuide";
-import { Faq, faqJsonLd, type FaqItem } from "../../components/Faq";
-import { JsonLd } from "../../components/JsonLd";
-import { SKILL_COMMAND } from "../../components/site";
+import { CapSimulator } from "@/components/CapSimulator";
+import { Faq } from "@/components/Faq";
+import { JsonLd } from "@/components/JsonLd";
+import { PathSwitcher } from "@/components/PathSwitcher";
+import { PageHero } from "@/components/ui/PageHero";
+import { PriceRow } from "@/components/ui/PriceRow";
+import { StepList } from "@/components/ui/StepList";
+import { CAP_SETTINGS } from "@/lib/caps";
+import {
+  agentSteps,
+  connectFaq,
+  connectGuide,
+  manualSteps,
+} from "@/lib/content/connect";
+import { getMcp, mcps } from "@/lib/directory";
+import { usd } from "@/lib/format";
+import { pageMetadata } from "@/lib/metadata";
+import { faqSchema } from "@/lib/schema";
+import { EXAMPLE_LISTING_ID, SKILL_COMMAND } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Connect and pay: use paid MCP servers with spend caps",
-  description:
-    "Connect a paid MCP server in four steps. Start free on Base Sepolia testnet, then pay per call in USDC with per-call, session and daily caps.",
-  alternates: {
-    canonical: "/connect",
-    types: { "text/markdown": "/connect.md" },
-  },
-};
-
-const faq: FaqItem[] = [
-  {
-    question: "A call was refused by a limit",
-    answer:
-      "The tool result says which limit stopped it. Raise maxPerCallUsdt, maxSessionUsdt, maxDailyUsdt or confirmAboveUsdt in ~/.paidmcp/config.json if you meant to allow it.",
-  },
-  {
-    question: "My client cannot show approval prompts",
-    answer:
-      "Then a payment that needs approval is refused with an explanation. It is never approved silently. To allow larger payments without a prompt, raise confirmAboveUsdt.",
-  },
-  {
-    question: "Which tokens can the client pay with?",
-    answer:
-      "USDC on Base (Base Sepolia in test mode) and, in live mode, USDT0 on Plasma, at their official contract addresses. A server asking for any other token is refused.",
-  },
-];
+export const metadata = pageMetadata({
+  path: "/connect",
+  title: connectGuide.metaTitle,
+  description: connectGuide.summary,
+});
 
 const agentFiles = [
   {
@@ -48,16 +40,64 @@ const agentFiles = [
 ];
 
 export default function ConnectPage() {
+  const manual = (
+    <StepList steps={manualSteps(getMcp(EXAMPLE_LISTING_ID) ?? mcps[0])} />
+  );
+
   return (
     <main>
-      <JsonLd data={faqJsonLd(faq)} />
-      <ConnectGuide skillCommand={SKILL_COMMAND} />
+      <JsonLd data={[faqSchema(connectFaq)]} />
 
-      <section className="border-t border-line bg-surface py-[clamp(32px,5vw,60px)]">
+      <PageHero
+        eyebrow="Connect and pay"
+        title={
+          <>
+            Give your agent a budget.{" "}
+            <span className="pm-hl">Start free on testnet.</span>
+          </>
+        }
+        lead={connectGuide.lead}
+      />
+
+      <section className="pm-section-sm">
+        <div className="pm-wrap flex flex-wrap items-start gap-x-14 gap-y-10">
+          <div className="min-w-0 flex-[999_1_560px]">
+            {SKILL_COMMAND ? (
+              <PathSwitcher
+                manual={manual}
+                agent={<StepList steps={agentSteps(SKILL_COMMAND)} />}
+              />
+            ) : (
+              manual
+            )}
+          </div>
+
+          <aside className="min-w-0 flex-[1_1_340px] lg:sticky lg:top-6">
+            <div className="pm-card flex flex-col gap-4 p-5.5">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="pm-h3 text-xl">Your spend guardrails</h2>
+                <p className="text-sm text-muted">
+                  The defaults in ~/.paidmcp/config.json. Change any of them.
+                </p>
+              </div>
+              <ul className="flex flex-col gap-2.5">
+                {CAP_SETTINGS.map((cap) => (
+                  <li key={cap.key}>
+                    <PriceRow name={cap.key} price={usd(cap.value)} muted />
+                  </li>
+                ))}
+              </ul>
+              <CapSimulator />
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section className="pm-section-sm border-t border-line bg-surface">
         <div className="pm-wrap flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h2 className="pm-h2">Built to be read by agents</h2>
-            <p className="max-w-[60ch] text-[15px] text-muted">
+            <p className="max-w-[60ch] text-15 text-muted">
               The same directory, without the HTML. Point an agent at any of
               these.
             </p>
@@ -67,9 +107,9 @@ export default function ConnectPage() {
               <a
                 key={file.href}
                 href={file.href}
-                className="pm-card pm-card-hover flex flex-col gap-2.5 bg-bg p-[22px]"
+                className="pm-card pm-card-hover flex flex-col gap-2.5 bg-bg p-5.5"
               >
-                <span className="font-mono text-[15px] font-medium text-accent">
+                <span className="font-mono text-15 font-medium text-accent">
                   {file.href}
                 </span>
                 <span className="text-sm leading-normal text-muted">
@@ -81,16 +121,16 @@ export default function ConnectPage() {
         </div>
       </section>
 
-      <section className="border-t border-line py-[clamp(32px,5vw,60px)]">
+      <section className="pm-section-sm border-t border-line">
         <div className="pm-wrap flex flex-wrap gap-x-16 gap-y-6">
           <div className="flex flex-[1_1_260px] flex-col gap-2">
             <h2 className="pm-h2">If something stops a call</h2>
-            <p className="text-[15px] text-muted">
+            <p className="text-15 text-muted">
               It is almost always a guardrail doing its job.
             </p>
           </div>
           <div className="min-w-0 flex-[999_1_520px]">
-            <Faq items={faq} />
+            <Faq items={connectFaq} />
           </div>
         </div>
       </section>

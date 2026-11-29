@@ -1,5 +1,5 @@
-import { markdownFor, markdownPaths } from "../../../components/markdown";
-import { SITE_URL } from "../../../components/site";
+import { markdownFor, markdownPaths } from "@/lib/markdown";
+import { SITE_URL } from "@/lib/site";
 
 // Markdown versions of the pages. next.config.js maps "<page>.md" and
 // "Accept: text/markdown" requests for a page onto this route.
@@ -26,6 +26,7 @@ export async function GET(
       // The HTML page is the one search engines should index.
       Link: `<${SITE_URL}/${slug.join("/")}>; rel="canonical"`,
       "X-Robots-Tag": "noindex, follow",
+      // The page URL answers in HTML or Markdown depending on Accept.
       Vary: "Accept",
     },
   });

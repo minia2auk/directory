@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CopyButton } from "./CopyButton";
+import { CopyButton } from "@/components/CopyButton";
+import { ChipGroup } from "@/components/ui/ChipGroup";
 
 type Option = { id: string; label: string; command: string; hint: string };
 
@@ -13,23 +14,15 @@ export function HeroInstall({ options }: { options: Option[] }) {
   return (
     <div className="flex max-w-[560px] flex-col gap-2.5">
       {options.length > 1 ? (
-        <div
-          role="group"
-          aria-label="How to start"
-          className="flex flex-wrap gap-2"
-        >
-          {options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className="pm-chip"
-              aria-pressed={option.id === current.id}
-              onClick={() => setActive(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <ChipGroup
+          label="How to start"
+          value={current.id}
+          onChange={setActive}
+          options={options.map((option) => ({
+            value: option.id,
+            label: option.label,
+          }))}
+        />
       ) : null}
       <div className="flex items-center gap-3 rounded-xl border border-line-2 bg-surface py-1.5 pl-4 pr-1.5">
         <span aria-hidden="true" className="font-mono text-sm text-accent">
@@ -40,7 +33,7 @@ export function HeroInstall({ options }: { options: Option[] }) {
         </code>
         <CopyButton text={current.command} className="pm-btn pm-btn-primary" />
       </div>
-      <p className="text-[13px] leading-normal text-faint">{current.hint}</p>
+      <p className="text-13 leading-normal text-faint">{current.hint}</p>
     </div>
   );
 }

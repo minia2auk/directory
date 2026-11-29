@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
-import { money, stats } from "../components/directory";
-import { og, OG_SIZE, OgFrame, ogFonts } from "../components/og";
+import { brand } from "@/lib/brand";
+import { stats } from "@/lib/directory";
+import { money } from "@/lib/format";
+import { OG_SIZE, OgFrame, ogFonts } from "@/lib/og";
 
 export const alt =
   "PaidMCP: paid MCP servers your agent can pay per call, over x402";
@@ -8,9 +10,9 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 
 const flow = [
-  { text: "tools/call", color: og.muted },
-  { text: "402 Payment Required", color: og.warn },
-  { text: "200 OK", color: og.lime },
+  { text: "tools/call", color: brand.muted },
+  { text: "402 Payment Required", color: brand.warn },
+  { text: "200 OK", color: brand.lime },
 ];
 
 export default async function Image() {
@@ -22,7 +24,7 @@ export default async function Image() {
         </span>
         <div style={{ display: "flex", fontSize: 88, letterSpacing: -4 }}>
           <span style={{ lineHeight: 1.04 }}>agent can&nbsp;</span>
-          <span style={{ lineHeight: 1.04, color: og.lime }}>
+          <span style={{ lineHeight: 1.04, color: brand.lime }}>
             pay per call.
           </span>
         </div>
@@ -33,7 +35,7 @@ export default async function Image() {
           alignItems: "center",
           justifyContent: "space-between",
           paddingTop: 28,
-          borderTop: `2px solid ${og.line}`,
+          borderTop: `2px solid ${brand.line}`,
           fontFamily: "JetBrains Mono",
           fontSize: 20,
           whiteSpace: "nowrap",
@@ -46,13 +48,13 @@ export default async function Image() {
               style={{ display: "flex", alignItems: "center", gap: 14 }}
             >
               {index > 0 ? (
-                <span style={{ color: og.faint }}>{"->"}</span>
+                <span style={{ color: brand.faint }}>{"->"}</span>
               ) : null}
               <span style={{ color: step.color }}>{step.text}</span>
             </div>
           ))}
         </div>
-        <span style={{ color: og.muted, flexShrink: 0 }}>
+        <span style={{ color: brand.muted, flexShrink: 0 }}>
           {stats.servers} servers · {stats.tools} tools · from{" "}
           {money(stats.lowestPrice)}
         </span>

@@ -20,6 +20,10 @@
   --accent-line: rgba(210, 255, 77, 0.4);
   --warn: #ff9a5a;
   --warn-soft: rgba(255, 154, 90, 0.12);
+  /* Headline emphasis is lime text on dark... */
+  --hl-ink: var(--accent);
+  --hl-bg: transparent;
+  --primary-border: var(--fill);
   --dot: rgba(238, 240, 234, 0.07);
   --lift: 0 22px 44px -28px rgba(0, 0, 0, 0.9);
   /* The terminal stays dark in both themes. */
@@ -48,6 +52,10 @@
   --accent-line: rgba(74, 100, 0, 0.45);
   --warn: #a6470a;
   --warn-soft: rgba(166, 71, 10, 0.1);
+  /* ...and a lime highlighter behind ink on light. */
+  --hl-ink: var(--text);
+  --hl-bg: var(--fill);
+  --primary-border: var(--fill-ink);
   --dot: rgba(17, 19, 15, 0.09);
   --lift: 0 22px 40px -28px rgba(17, 19, 15, 0.35);
   color-scheme: light;
@@ -63,17 +71,18 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
   --color-brand: var(--fill);
   --color-brand-ink: var(--fill-ink);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --color-t-bg: var(--t-bg);
   --color-t-line: var(--t-line);
-  --color-t-text: var(--t-text);
   --color-t-muted: var(--t-muted);
   --color-t-accent: var(--t-accent);
   --color-t-warn: var(--t-warn);
+  /* Two type sizes between Tailwind's xs/sm and sm/base, and the card radius. */
+  --text-13: 0.8125rem;
+  --text-15: 0.9375rem;
+  --radius-card: 14px;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-head: var(--font-grotesk), var(--font-inter), system-ui, sans-serif;
   --font-mono:
@@ -107,6 +116,20 @@ html {
     padding-inline: clamp(16px, 4vw, 40px);
   }
 
+  /* Vertical rhythm: one padding for full sections, one for tighter pages. */
+  .pm-section {
+    padding-block: clamp(40px, 6vw, 76px);
+  }
+
+  .pm-section-sm {
+    padding-block: clamp(32px, 5vw, 60px);
+  }
+
+  .pm-hero {
+    padding-top: clamp(36px, 6vw, 84px);
+    padding-bottom: clamp(32px, 5vw, 72px);
+  }
+
   .pm-dots {
     background-image: radial-gradient(var(--dot) 1px, transparent 1px);
     background-size: 22px 22px;
@@ -114,11 +137,25 @@ html {
 
   /* ---------- type ---------- */
   .pm-h1 {
+    max-width: 18ch;
     font-family: var(--font-head);
     font-weight: 700;
+    font-size: clamp(2.125rem, 4.8vw, 3.75rem);
     line-height: 1.03;
     letter-spacing: -0.035em;
     text-wrap: balance;
+  }
+
+  .pm-h1-display {
+    max-width: none;
+    font-size: clamp(2.375rem, 5.4vw, 4.25rem);
+  }
+
+  .pm-lead {
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+    line-height: 1.6;
   }
 
   .pm-h2 {
@@ -144,13 +181,11 @@ html {
 
   /* Headline emphasis: lime text on dark, lime highlighter behind ink on light. */
   .pm-hl {
-    color: var(--accent);
-  }
-
-  [data-theme="light"] .pm-hl {
-    color: var(--text);
-    background: var(--fill);
+    color: var(--hl-ink);
+    background: var(--hl-bg);
+    /* Room for the highlighter, without moving the text off the left edge. */
     padding: 0 0.12em;
+    margin: 0 -0.12em;
     border-radius: 0.1em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -233,7 +268,7 @@ html {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-card);
   }
 
   .pm-card-hover:hover .pm-cardlink {
@@ -273,20 +308,15 @@ html {
     transform: translateY(0) scale(0.98);
   }
 
-  .pm-btn-primary {
+  .pm-btn-primary,
+  .pm-btn-primary:hover {
     background: var(--fill);
-    border-color: var(--fill);
+    border-color: var(--primary-border);
     color: var(--fill-ink);
   }
 
   .pm-btn-primary:hover {
-    border-color: var(--fill);
     filter: brightness(1.06);
-  }
-
-  [data-theme="light"] .pm-btn-primary,
-  [data-theme="light"] .pm-btn-primary:hover {
-    border-color: var(--fill-ink);
   }
 
   .pm-btn-sm {
@@ -294,16 +324,25 @@ html {
     padding: 0 14px;
     font-size: 0.8125rem;
     border-radius: 8px;
-    z-index: 1;
   }
 
-  /* Small controls keep a 44px hit area. */
+  /* Small controls keep a 44px hit area: the pseudo-element makes up the
+     difference between the control's height and 44px. */
   .pm-btn-sm::after,
   .pm-chip::after,
   .pm-tchip::after {
     content: "";
     position: absolute;
-    inset: -5px 0;
+    inset: calc((var(--control-height) - 44px) / 2) 0;
+  }
+
+  .pm-btn-sm,
+  .pm-chip {
+    --control-height: 36px;
+  }
+
+  .pm-tchip {
+    --control-height: 30px;
   }
 
   .pm-icon-btn {
@@ -393,7 +432,7 @@ html {
   .pm-tchip[aria-pressed="true"] {
     background: var(--t-accent);
     border-color: var(--t-accent);
-    color: #0b0c0a;
+    color: var(--fill-ink);
   }
 
   .pm-badge {
@@ -431,11 +470,17 @@ html {
     position: relative;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     transition:
       transform 0.2s ease,
       border-color 0.2s ease,
       box-shadow 0.2s ease;
+  }
+
+  /* A card whose title link covers it: controls inside stay clickable. */
+  .pm-card :is(button, .pm-btn) {
+    position: relative;
+    z-index: 1;
   }
 
   .pm-card-hover:hover {
@@ -506,19 +551,30 @@ html {
   }
 
   /* ---------- forms ---------- */
-  .pm-input {
+  .pm-input,
+  .pm-field input {
     width: 100%;
-    min-height: 48px;
-    padding: 0 14px 0 44px;
-    border-radius: 12px;
     border: 1px solid var(--line-2);
     background: var(--surface);
     color: var(--text);
-    font-size: 0.9375rem;
     outline: none;
     transition:
       border-color 0.15s ease,
       box-shadow 0.15s ease;
+  }
+
+  .pm-input:focus,
+  .pm-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* The search box, with room for its icon. */
+  .pm-input {
+    min-height: 48px;
+    padding: 0 14px 0 44px;
+    border-radius: 12px;
+    font-size: 0.9375rem;
   }
 
   .pm-input::placeholder {
@@ -539,24 +595,10 @@ html {
   }
 
   .pm-field input {
-    width: 100%;
     min-height: 44px;
     padding: 0 12px;
     border-radius: 10px;
-    border: 1px solid var(--line-2);
-    background: var(--surface);
-    color: var(--text);
     font-size: 0.875rem;
-    outline: none;
-    transition:
-      border-color 0.15s ease,
-      box-shadow 0.15s ease;
-  }
-
-  .pm-input:focus,
-  .pm-field input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
   .pm-range {
@@ -788,8 +830,10 @@ html {
   }
 
   /* Checks that tick in one after another, like a test run. */
+  /* Each item sets --i to its index (see CheckList). */
   .pm-run > li {
     animation: pm-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(0.3s + var(--i, 0) * 0.25s);
   }
 
   .pm-run > li svg {
@@ -797,17 +841,14 @@ html {
     animation-delay: inherit;
   }
 
-  .pm-run > li:nth-child(1) {
-    animation-delay: 0.3s;
-  }
-  .pm-run > li:nth-child(2) {
-    animation-delay: 0.55s;
-  }
-  .pm-run > li:nth-child(3) {
-    animation-delay: 0.8s;
-  }
-  .pm-run > li:nth-child(4) {
-    animation-delay: 1.05s;
+  /* The line a code sample draws attention to. */
+  .pm-code-mark {
+    display: inline-block;
+    margin: 0 -6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--t-accent) 16%, transparent);
+    color: var(--t-accent);
   }
 }
 

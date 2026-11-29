@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Close, Contrast, Logo, Menu } from "./icons";
-import { GITHUB } from "./site";
+import { Close, Menu } from "@/components/icons";
+import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { ExternalLink } from "@/components/ui/ExternalLink";
+import { GITHUB } from "@/lib/site";
 
 const links = [
   { href: "/", label: "Browse" },
@@ -17,22 +20,32 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname.startsWith(href);
 }
 
-function toggleTheme() {
-  const root = document.documentElement;
-  const next = root.dataset.theme === "light" ? "dark" : "light";
-  root.dataset.theme = next;
-  try {
-    localStorage.setItem("theme", next);
-  } catch {
-    // Private mode: the choice just lasts for this page view.
-  }
+/** The site's links, shared by the desktop bar and the phone menu. */
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <>
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="pm-navlink"
+          aria-current={isCurrent(pathname, link.href) ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          {link.label}
+        </Link>
+      ))}
+      <ExternalLink href={GITHUB.org} className="pm-navlink">
+        GitHub
+      </ExternalLink>
+    </>
+  );
 }
 
 export function SiteHeader() {
-  const pathname = usePathname();
-  // The menu belongs to the page it was opened on, so navigating closes it.
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   return (
     <header className="border-b border-line">
@@ -40,6 +53,7 @@ export function SiteHeader() {
         <Link
           href="/"
           className="inline-flex min-h-11 items-center gap-2.5 text-ink"
+          onClick={close}
         >
           <Logo />
           <span className="font-head text-lg font-bold tracking-tight">
@@ -48,35 +62,11 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="pm-navlink"
-              aria-current={isCurrent(pathname, link.href) ? "page" : undefined}
-            >
-              {link.label}
-            </Link>
-          ))}
-          <a
-            href={GITHUB.org}
-            className="pm-navlink"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
+          <NavLinks />
         </nav>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="pm-icon-btn"
-            aria-label="Switch between dark and light"
-            onClick={toggleTheme}
-          >
-            <Contrast size={20} />
-          </button>
+          <ThemeToggle />
           <Link
             href="/submit"
             className="pm-btn pm-btn-primary hidden md:inline-flex"
@@ -89,7 +79,7 @@ export function SiteHeader() {
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            onClick={() => setOpenOn(open ? null : pathname)}
+            onClick={() => setOpen((value) => !value)}
           >
             {open ? <Close size={20} /> : <Menu size={20} />}
           </button>
@@ -102,25 +92,12 @@ export function SiteHeader() {
           aria-label="Main"
           className="pm-wrap pm-rise flex flex-col border-t border-line py-3 md:hidden"
         >
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="pm-navlink"
-              aria-current={isCurrent(pathname, link.href) ? "page" : undefined}
-            >
-              {link.label}
-            </Link>
-          ))}
-          <a
-            href={GITHUB.org}
-            className="pm-navlink"
-            target="_blank"
-            rel="noopener noreferrer"
+          <NavLinks onNavigate={close} />
+          <Link
+            href="/submit"
+            className="pm-btn pm-btn-primary mt-2"
+            onClick={close}
           >
-            GitHub
-          </a>
-          <Link href="/submit" className="pm-btn pm-btn-primary mt-2">
             List your MCP
           </Link>
         </nav>

@@ -1,3 +1,5 @@
+import guides from "./lib/guides.json" with { type: "json" };
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -9,49 +11,47 @@ const securityHeaders = [
   },
 ];
 
+// Every page that also exists as Markdown (app/md/[[...slug]]/route.ts):
+// the page's path, its ".md" address, and the route that renders it.
+const markdownPages = [
+  { page: "/", file: "/index.md", route: "/md" },
+  {
+    page: `/:guide(${guides.join("|")})`,
+    file: `/:guide(${guides.join("|")}).md`,
+    route: "/md/:guide",
+  },
+  { page: "/mcp/:id", file: "/mcp/:id.md", route: "/md/mcp/:id" },
+];
+
 // Agents that ask for Markdown get the Markdown version of the same page.
 const wantsMarkdown = [
   { type: "header", key: "accept", value: "(.*)text/markdown(.*)" },
 ];
 
-// Pages that also exist as Markdown (see app/md/[[...slug]]/route.ts).
-const guidePages = "connect|build|submit";
-
 const nextConfig = {
   async headers() {
     return [
-      {
-        source: "/(.*)",
-        headers: securityHeaders,
-      },
-      // These URLs answer in HTML or Markdown depending on the Accept header,
-      // so caches must keep the two apart.
-      ...["/", `/:page(${guidePages})`, "/mcp/:id"].map((source) => ({
-        source,
+      { source: "/(.*)", headers: securityHeaders },
+      // These URLs answer in HTML or Markdown depending on Accept, so caches
+      // must keep the two apart. (The Markdown responses set this themselves.)
+      ...markdownPages.map(({ page }) => ({
+        source: page,
         headers: [{ key: "Vary", value: "Accept" }],
       })),
-      {
-        // A copy of content that already has its own indexable pages.
-        source: "/llms-full.txt",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
-      },
     ];
   },
   async rewrites() {
     return {
       beforeFiles: [
-        // "<page>.md" is the Markdown version of "<page>".
-        { source: "/index.md", destination: "/md" },
-        { source: `/:page(${guidePages}).md`, destination: "/md/:page" },
-        { source: "/mcp/:id.md", destination: "/md/mcp/:id" },
-        // The page URL itself, when the request prefers Markdown.
-        { source: "/", has: wantsMarkdown, destination: "/md" },
-        {
-          source: `/:page(${guidePages})`,
+        ...markdownPages.map(({ file, route }) => ({
+          source: file,
+          destination: route,
+        })),
+        ...markdownPages.map(({ page, route }) => ({
+          source: page,
           has: wantsMarkdown,
-          destination: "/md/:page",
-        },
-        { source: "/mcp/:id", has: wantsMarkdown, destination: "/md/mcp/:id" },
+          destination: route,
+        })),
       ],
     };
   },
