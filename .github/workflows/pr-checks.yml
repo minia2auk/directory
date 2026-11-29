@@ -7,6 +7,7 @@ on:
       - "chains.json"
       - "app/**"
       - "components/**"
+      - "lib/**"
       - "scripts/**"
       - "package.json"
       - "pnpm-lock.yaml"
