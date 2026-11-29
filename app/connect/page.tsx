@@ -1,57 +1,96 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ConnectGuide } from "../../components/ConnectGuide";
+import { Faq, faqJsonLd, type FaqItem } from "../../components/Faq";
+import { JsonLd } from "../../components/JsonLd";
+import { SKILL_COMMAND } from "../../components/site";
 
 export const metadata: Metadata = {
-  title: "Connect & Pay",
+  title: "Connect and pay: use paid MCP servers with spend caps",
   description:
-    "Step-by-step guide to connect paid MCPs with free testnet onboarding.",
+    "Connect a paid MCP server in four steps. Start free on Base Sepolia testnet, then pay per call in USDC with per-call, session and daily caps.",
   alternates: { canonical: "/connect" },
 };
 
+const faq: FaqItem[] = [
+  {
+    question: "A call was refused by a limit",
+    answer:
+      "The tool result says which limit stopped it. Raise maxPerCallUsdt, maxSessionUsdt, maxDailyUsdt or confirmAboveUsdt in ~/.paidmcp/config.json if you meant to allow it.",
+  },
+  {
+    question: "My client cannot show approval prompts",
+    answer:
+      "Then a payment that needs approval is refused with an explanation. It is never approved silently. To allow larger payments without a prompt, raise confirmAboveUsdt.",
+  },
+  {
+    question: "Which tokens can the client pay with?",
+    answer:
+      "USDC on Base (Base Sepolia in test mode) and, in live mode, USDT0 on Plasma, at their official contract addresses. A server asking for any other token is refused.",
+  },
+];
+
+const agentFiles = [
+  {
+    href: "/llms.txt",
+    body: "A short map of the site for coding agents: what PaidMCP is, how to connect and where the data lives.",
+  },
+  {
+    href: "/llms-full.txt",
+    body: "Every listing as plain Markdown, with its tools, prices and connect config, in one file.",
+  },
+  {
+    href: "/directory.json",
+    body: "Every listing, tool and price as JSON. It is the same source the site is built from.",
+  },
+];
+
 export default function ConnectPage() {
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="text-3xl font-semibold">Connect & pay in 4 steps</h1>
-      <p className="mt-3 text-neutral-300">
-        Start free on Base Sepolia, then switch to live stablecoins when ready.
-      </p>
+    <main>
+      <JsonLd data={faqJsonLd(faq)} />
+      <ConnectGuide skillCommand={SKILL_COMMAND} />
 
-      <ol className="mt-8 list-decimal space-y-5 pl-5 text-neutral-200">
-        <li>
-          Install and initialize managed wallet mode:
-          <pre className="mt-2 rounded-lg border border-neutral-800 bg-neutral-950/70 p-3 text-xs font-mono">
-            {`npx paidmcp-client init
-npx paidmcp-client wallet`}
-          </pre>
-        </li>
-        <li>
-          Copy a config from any listing card (Quick connect) or open detail
-          page install snippets.
-        </li>
-        <li>
-          Paste into your MCP config, restart your client, and call a tool.
-        </li>
-        <li>
-          Move to live mode once validated, with spend caps still enabled.
-        </li>
-      </ol>
+      <section className="border-t border-line bg-surface py-[clamp(32px,5vw,60px)]">
+        <div className="pm-wrap flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h2 className="pm-h2">Built to be read by agents</h2>
+            <p className="max-w-[60ch] text-[15px] text-muted">
+              The same directory, without the HTML. Point an agent at any of
+              these.
+            </p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            {agentFiles.map((file) => (
+              <a
+                key={file.href}
+                href={file.href}
+                className="pm-card pm-card-hover flex flex-col gap-2.5 bg-bg p-[22px]"
+              >
+                <span className="font-mono text-[15px] font-medium text-accent">
+                  {file.href}
+                </span>
+                <span className="text-sm leading-normal text-muted">
+                  {file.body}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <div className="mt-8 flex gap-3">
-        <Link
-          href="/"
-          className="rounded-md border border-neutral-700 px-4 py-2 text-sm hover:border-neutral-500"
-        >
-          Browse MCPs
-        </Link>
-        <a
-          href="https://github.com/paidmcp/client#readme"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-md border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100"
-        >
-          Client docs
-        </a>
-      </div>
+      <section className="border-t border-line py-[clamp(32px,5vw,60px)]">
+        <div className="pm-wrap flex flex-wrap gap-x-16 gap-y-6">
+          <div className="flex flex-[1_1_260px] flex-col gap-2">
+            <h2 className="pm-h2">If something stops a call</h2>
+            <p className="text-[15px] text-muted">
+              It is almost always a guardrail doing its job.
+            </p>
+          </div>
+          <div className="min-w-0 flex-[999_1_520px]">
+            <Faq items={faq} />
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

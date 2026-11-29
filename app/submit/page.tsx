@@ -1,105 +1,91 @@
 import type { Metadata } from "next";
-import { AnimatedInView } from "../../components/AnimatedInView";
+import { ListingBuilder } from "../../components/ListingBuilder";
+import { chains } from "../../components/chains";
+import { Check } from "../../components/icons";
 
 export const metadata: Metadata = {
-  title: "Submit your MCP",
+  title: "Submit your paid MCP server",
   description:
-    "Open a PR to request your live paid MCP listing in the PaidMCP Directory.",
-  alternates: {
-    canonical: "/submit",
-  },
+    "List your x402 MCP server in the PaidMCP directory with one pull request. Build your directory.json entry here and see what CI checks.",
+  alternates: { canonical: "/submit" },
 };
 
+const before = [
+  "A working HTTPS endpoint that serves MCP at /mcp.",
+  "An unpaid call returns a valid x402 payment request.",
+  "A README with setup steps and pricing details.",
+  "Sensible per-call pricing, listed for paid tools only.",
+  "A maintainer contact in the PR and in your README.",
+];
+
+const ci = [
+  {
+    name: "validate:data",
+    body: "The listing rules: fields, chains, tags, tool limits and id.",
+  },
+  {
+    name: "check:endpoints",
+    body: "Connects to your server, matches every listed tool and confirms it really reads payments.",
+  },
+  {
+    name: "format:check and build",
+    body: "Prettier formatting and a full production build of the site.",
+  },
+];
+
 export default function SubmitPage() {
-  const examplePayload = `{
-  "id": "your-mcp-id",
-  "name": "Your MCP Name",
-  "tagline": "One-line value proposition",
-  "description": "What your paid MCP does.",
-  "author": "your-team-or-handle",
-  "github": "https://github.com/your-org/your-repo",
-  "endpoint": "https://your-mcp.example.com",
-  "listingType": "live",
-  "trialSupported": true,
-  "chains": ["base"],
-  "tools": [
-    { "name": "your_tool", "description": "What it does", "priceUsdt": 0.01 }
-  ],
-  "tags": ["your-tag"],
-  "addedAt": "2026-05-30"
-}`;
+  // The build date, so a copied entry carries a valid addedAt.
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <AnimatedInView>
-        <section className="glass rounded-2xl p-8">
-          <h1 className="text-3xl font-semibold">Submit your MCP</h1>
-          <p className="mt-4 text-neutral-300">
-            Open a pull request against{" "}
-            <code className="font-mono">directory.json</code> with your MCP
-            entry.
+    <main>
+      <section className="pm-dots border-b border-line">
+        <div className="pm-wrap pm-stagger flex flex-col gap-5 pb-[clamp(32px,5vw,60px)] pt-[clamp(36px,6vw,72px)]">
+          <p className="pm-eyebrow text-muted">Submit a listing</p>
+          <h1 className="pm-h1 max-w-[16ch] text-[clamp(2.125rem,4.8vw,3.75rem)]">
+            List your MCP in <span className="pm-hl">one pull request.</span>
+          </h1>
+          <p className="max-w-[58ch] text-[clamp(1rem,1.5vw,1.125rem)] leading-relaxed text-muted">
+            Fill in the form, copy the entry into directory.json and open a PR.
+            CI connects to your endpoint and tells you exactly what to fix.
           </p>
-          <ol className="mt-5 list-decimal space-y-2 pl-5 text-neutral-300">
-            <li>Fork the repository.</li>
-            <li>
-              Add your object to the <code className="font-mono">mcps</code>{" "}
-              array in <code className="font-mono">directory.json</code>.
-            </li>
-            <li>
-              Set <code className="font-mono">listingType</code> to{" "}
-              <code className="font-mono">live</code> for production MCPs.
-            </li>
-            <li>
-              Open a PR describing your endpoint, pricing, and maintainer
-              contact.
-            </li>
-          </ol>
-          <p className="mt-4 text-sm text-neutral-400">
-            CI will validate required fields in{" "}
-            <code className="font-mono">directory.json</code> and run a
-            production build before merge.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3 text-sm">
-            <a
-              href="https://github.com/paidmcp/directory/fork"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-md border border-neutral-700 bg-neutral-900/60 px-3 py-2 hover:border-neutral-500"
-            >
-              Fork repository
-            </a>
-            <a
-              href="https://github.com/paidmcp/directory/compare/main...main?quick_pull=1&title=Add%20new%20PaidMCP%20listing&template=.github/PULL_REQUEST_TEMPLATE/new-listing.md"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-md border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 text-cyan-100"
-            >
-              Open prefilled PR
-            </a>
+        </div>
+      </section>
+
+      <ListingBuilder chains={chains} today={today} />
+
+      <section className="border-t border-line py-[clamp(32px,5vw,60px)]">
+        <div className="pm-wrap grid gap-5 lg:grid-cols-2">
+          <div className="pm-card flex flex-col gap-4 p-[clamp(22px,3vw,32px)]">
+            <h2 className="pm-h3 text-[22px]">Before you submit</h2>
+            <ul className="flex flex-col gap-3 text-[15px] text-muted">
+              {before.map((item) => (
+                <li key={item} className="flex gap-3">
+                  <Check className="mt-[3px] flex-none text-accent" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-6 space-y-2 text-neutral-300">
-            <li className="rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3">
-              Working HTTPS endpoint
-            </li>
-            <li className="rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3">
-              Returns valid 402 requirements on unpaid call
-            </li>
-            <li className="rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3">
-              README with setup and pricing details
-            </li>
-            <li className="rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3">
-              Sensible per-call pricing
-            </li>
-            <li className="rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3">
-              Maintainer contact information
-            </li>
-          </ul>
-          <p className="mt-6 text-sm text-neutral-400">Entry template:</p>
-          <pre className="mt-2 overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950/70 p-3 text-xs text-neutral-200">
-            {examplePayload}
-          </pre>
-        </section>
-      </AnimatedInView>
+          <div className="pm-card flex flex-col gap-4 p-[clamp(22px,3vw,32px)]">
+            <h2 className="pm-h3 text-[22px]">What CI runs on your PR</h2>
+            <dl className="flex flex-col gap-3.5 text-sm leading-normal">
+              {ci.map((item) => (
+                <div key={item.name} className="flex flex-col gap-0.5">
+                  <dt className="font-mono text-[13px] font-medium">
+                    {item.name}
+                  </dt>
+                  <dd className="text-muted">{item.body}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="border-t border-line pt-3.5 text-[13px] leading-normal text-faint">
+              After merge, every listing is re-checked daily. Listings whose
+              endpoint stops responding may be removed.
+            </p>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

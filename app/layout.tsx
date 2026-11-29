@@ -1,31 +1,60 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
-import { RouteTransition } from "../components/RouteTransition";
+import { SiteFooter } from "../components/SiteFooter";
+import { SiteHeader } from "../components/SiteHeader";
+import { SITE_NAME, SITE_URL } from "../components/site";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const grotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-grotesk",
+  display: "swap",
+});
+const jbmono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-jbmono",
+  display: "swap",
+});
+
+const title = "Paid MCP servers, pay per call with x402";
+const description =
+  "The open directory of paid MCP servers. Compare per-call prices, connect in one step, and let your AI agent pay in stablecoins over x402. No signup, no API keys.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://paidmcp.dev"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "PaidMCP Directory",
-    template: "%s | PaidMCP Directory",
+    default: `${title} | ${SITE_NAME}`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Discover and install paid MCP servers with transparent per-call pricing.",
-  applicationName: "PaidMCP Directory",
+  description,
+  applicationName: SITE_NAME,
+  keywords: [
+    "paid MCP servers",
+    "x402 MCP servers",
+    "MCP server directory",
+    "pay per call API for AI agents",
+    "monetize MCP server",
+    "x402",
+  ],
   openGraph: {
-    title: "PaidMCP Directory",
-    description:
-      "Discover and install paid MCP servers with transparent per-call pricing.",
-    url: "https://paidmcp.dev",
-    siteName: "PaidMCP Directory",
+    title,
+    description,
+    url: SITE_URL,
+    siteName: SITE_NAME,
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PaidMCP Directory",
-    description:
-      "Discover and install paid MCP servers with transparent per-call pricing.",
+    title,
+    description,
   },
   robots: {
     index: true,
@@ -33,45 +62,34 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0b0c0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f6f0" },
+  ],
+};
+
+// Runs before first paint so the saved (or system) theme never flashes.
+const themeScript = `(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.dataset.theme=t})()`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
-        <div className="pointer-events-none fixed inset-0 -z-10 grid-overlay opacity-30" />
-        <header className="sticky top-0 z-20 border-b border-neutral-800/70 glass">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <Link
-              href="/"
-              className="font-semibold tracking-wide text-neutral-100"
-            >
-              paidmcp.dev
-            </Link>
-            <nav className="flex items-center gap-5 text-sm text-neutral-300">
-              <Link className="hover:text-white" href="/submit">
-                Submit
-              </Link>
-              <Link className="hover:text-white" href="/build">
-                Build
-              </Link>
-              <Link className="hover:text-white" href="/connect">
-                Connect
-              </Link>
-              <Link
-                className="hover:text-white"
-                href="https://github.com/paidmcp"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <RouteTransition>{children}</RouteTransition>
+    <html
+      lang="en"
+      className={`${inter.variable} ${grotesk.variable} ${jbmono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="flex min-h-screen flex-col bg-bg font-sans text-ink">
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
         {process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN ? (
           <Script
             defer
@@ -79,12 +97,6 @@ export default function RootLayout({
             src="https://plausible.io/js/script.js"
           />
         ) : null}
-        <footer className="mt-20 border-t border-neutral-800/70">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-xs text-neutral-400">
-            <p>PaidMCP Directory</p>
-            <p>Built for agentic AI tools</p>
-          </div>
-        </footer>
       </body>
     </html>
   );

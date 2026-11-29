@@ -16,11 +16,26 @@ The homepage renders these sections separately.
 
 ## User-facing features
 
-- Card-level quick-connect copy button
-- Native and managed install snippets on detail pages
-- Search and chain filters
-- Connect walkthrough at `/connect`
+- Search, listing-type and chain filters on a static home page (shared links such as `/?q=json&chain=base` still open filtered)
+- Listing pages with a clickable price list, a sample paid-call replay, connect snippets (managed wallet, native URL, CLI) and a spend estimator
+- Connect walkthrough at `/connect`, build guide at `/build`, and a listing builder at `/submit` that generates a `directory.json` entry
+- Dark and light themes (follows the system setting, with a toggle)
+- Favicon, Apple touch icon and generated share images for the site and for every listing
 - Optional Plausible analytics via `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`
+
+## For agents and search engines
+
+- `/llms.txt`: a short map of the site for coding agents
+- `/llms-full.txt`: every listing as Markdown, with tools, prices and connect config
+- `/directory.json`: the listings and chain table as JSON (CORS open)
+- JSON-LD on the home page (site, listing index, FAQ) and on listing pages (software, price range, breadcrumb)
+- `skills/paidmcp/SKILL.md`: an agent skill that teaches an agent to find tools here, show prices first and pay only through `paidmcp-client`
+
+The site shows the skill (a hero tab and the "let your agent do it" path on `/connect`) only when `NEXT_PUBLIC_SKILL_INSTALL_CMD` is set to the install command, for example `npx skills add paidmcp/directory`. Set it after you have run that command against the published skill and seen it work.
+
+## Design
+
+Tokens, component classes and motion live in `app/globals.css`; Tailwind utilities map onto the tokens (`bg-surface`, `text-muted`, `text-accent`, `font-head`, `font-mono`). Motion is CSS only, uses transform and opacity, and is switched off under `prefers-reduced-motion`.
 
 ## Commands
 
