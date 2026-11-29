@@ -1,57 +1,139 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { CapSimulator } from "@/components/CapSimulator";
+import { Faq } from "@/components/Faq";
+import { JsonLd } from "@/components/JsonLd";
+import { PathSwitcher } from "@/components/PathSwitcher";
+import { PageHero } from "@/components/ui/PageHero";
+import { PriceRow } from "@/components/ui/PriceRow";
+import { StepList } from "@/components/ui/StepList";
+import { CAP_SETTINGS } from "@/lib/caps";
+import {
+  agentSteps,
+  connectFaq,
+  connectGuide,
+  manualSteps,
+} from "@/lib/content/connect";
+import { getMcp, mcps } from "@/lib/directory";
+import { usd } from "@/lib/format";
+import { pageMetadata } from "@/lib/metadata";
+import { faqSchema } from "@/lib/schema";
+import { EXAMPLE_LISTING_ID, SKILL_COMMAND } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Connect & Pay",
-  description:
-    "Step-by-step guide to connect paid MCPs with free testnet onboarding.",
-  alternates: { canonical: "/connect" },
-};
+export const metadata = pageMetadata({
+  path: "/connect",
+  title: connectGuide.metaTitle,
+  description: connectGuide.summary,
+});
+
+const agentFiles = [
+  {
+    href: "/llms.txt",
+    body: "A short map of the site for coding agents: what PaidMCP is, how to connect and where the data lives.",
+  },
+  {
+    href: "/connect.md",
+    body: "Any page as Markdown: add .md to its URL, or send Accept: text/markdown. The whole site in one file is at /llms-full.txt.",
+  },
+  {
+    href: "/directory.json",
+    body: "Every listing, tool and price as JSON. It is the same source the site is built from.",
+  },
+];
 
 export default function ConnectPage() {
+  const manual = (
+    <StepList steps={manualSteps(getMcp(EXAMPLE_LISTING_ID) ?? mcps[0])} />
+  );
+
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="text-3xl font-semibold">Connect & pay in 4 steps</h1>
-      <p className="mt-3 text-neutral-300">
-        Start free on Base Sepolia, then switch to live stablecoins when ready.
-      </p>
+    <main>
+      <JsonLd data={[faqSchema(connectFaq)]} />
 
-      <ol className="mt-8 list-decimal space-y-5 pl-5 text-neutral-200">
-        <li>
-          Install and initialize managed wallet mode:
-          <pre className="mt-2 rounded-lg border border-neutral-800 bg-neutral-950/70 p-3 text-xs font-mono">
-            {`npx paidmcp-client init
-npx paidmcp-client wallet`}
-          </pre>
-        </li>
-        <li>
-          Copy a config from any listing card (Quick connect) or open detail
-          page install snippets.
-        </li>
-        <li>
-          Paste into your MCP config, restart your client, and call a tool.
-        </li>
-        <li>
-          Move to live mode once validated, with spend caps still enabled.
-        </li>
-      </ol>
+      <PageHero
+        eyebrow="Connect and pay"
+        title={
+          <>
+            Give your agent a budget.{" "}
+            <span className="pm-hl">Start free on testnet.</span>
+          </>
+        }
+        lead={connectGuide.lead}
+      />
 
-      <div className="mt-8 flex gap-3">
-        <Link
-          href="/"
-          className="rounded-md border border-neutral-700 px-4 py-2 text-sm hover:border-neutral-500"
-        >
-          Browse MCPs
-        </Link>
-        <a
-          href="https://github.com/paidmcp/client#readme"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-md border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100"
-        >
-          Client docs
-        </a>
-      </div>
+      <section className="pm-section-sm">
+        <div className="pm-wrap flex flex-wrap items-start gap-x-14 gap-y-10">
+          <div className="min-w-0 flex-[999_1_560px]">
+            {SKILL_COMMAND ? (
+              <PathSwitcher
+                manual={manual}
+                agent={<StepList steps={agentSteps(SKILL_COMMAND)} />}
+              />
+            ) : (
+              manual
+            )}
+          </div>
+
+          <aside className="min-w-0 flex-[1_1_340px] lg:sticky lg:top-6">
+            <div className="pm-card flex flex-col gap-4 p-5.5">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="pm-h3 text-xl">Your spend guardrails</h2>
+                <p className="text-sm text-muted">
+                  The defaults in ~/.paidmcp/config.json. Change any of them.
+                </p>
+              </div>
+              <ul className="flex flex-col gap-2.5">
+                {CAP_SETTINGS.map((cap) => (
+                  <li key={cap.key}>
+                    <PriceRow name={cap.key} price={usd(cap.value)} muted />
+                  </li>
+                ))}
+              </ul>
+              <CapSimulator />
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section className="pm-section-sm border-t border-line bg-surface">
+        <div className="pm-wrap flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h2 className="pm-h2">Built to be read by agents</h2>
+            <p className="max-w-[60ch] text-15 text-muted">
+              The same directory, without the HTML. Point an agent at any of
+              these.
+            </p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            {agentFiles.map((file) => (
+              <a
+                key={file.href}
+                href={file.href}
+                className="pm-card pm-card-hover flex flex-col gap-2.5 bg-bg p-5.5"
+              >
+                <span className="font-mono text-15 font-medium text-accent">
+                  {file.href}
+                </span>
+                <span className="text-sm leading-normal text-muted">
+                  {file.body}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="pm-section-sm border-t border-line">
+        <div className="pm-wrap flex flex-wrap gap-x-16 gap-y-6">
+          <div className="flex flex-[1_1_260px] flex-col gap-2">
+            <h2 className="pm-h2">If something stops a call</h2>
+            <p className="text-15 text-muted">
+              It is almost always a guardrail doing its job.
+            </p>
+          </div>
+          <div className="min-w-0 flex-[999_1_520px]">
+            <Faq items={connectFaq} />
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

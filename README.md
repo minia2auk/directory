@@ -12,15 +12,40 @@ End users can connect:
 - `listingType: "live"` for production, third-party paid MCPs.
 - `listingType: "example"` for reference/demo MCPs from PaidMCP examples.
 
-The homepage renders these sections separately.
+The homepage lists live listings first and lets visitors filter by type.
 
 ## User-facing features
 
-- Card-level quick-connect copy button
-- Native and managed install snippets on detail pages
-- Search and chain filters
-- Connect walkthrough at `/connect`
+- Search, listing-type and chain filters on a static home page (shared links such as `/?q=json&chain=base` open filtered)
+- Listing pages with a clickable price list, a sample paid-call replay, connect snippets (managed wallet, native URL, CLI) and a spend estimator
+- Connect walkthrough at `/connect`, build guide at `/build`, and a listing builder at `/submit` that generates a `directory.json` entry and checks it with the same rules as CI
+- Dark and light themes (follows the system setting, with a toggle)
+- Favicon, Apple touch icon and generated share images for the site and for every listing
 - Optional Plausible analytics via `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`
+
+## For agents and search engines
+
+- `/llms.txt`: a short map of the site in the [llms.txt format](https://llmstxt.org/), linking to the Markdown pages below
+- `/llms-full.txt`: every page's Markdown in one file
+- Markdown versions of every page at the same URL plus `.md` (`/index.md`, `/connect.md`, `/build.md`, `/submit.md`, `/mcp/<id>.md`). The page URL itself also answers in Markdown when the request sends `Accept: text/markdown`. Each HTML page advertises its Markdown version with `<link rel="alternate" type="text/markdown">`, and each Markdown response points back with a canonical `Link` header and is marked `noindex`, so search engines index the HTML page only.
+- `/directory.json`: the listings and chain table as JSON (CORS open)
+- JSON-LD on the home page (site, organization, listing index, FAQ) and on listing pages (software, price range, breadcrumb)
+- `skills/paidmcp/SKILL.md`: an agent skill that teaches an agent to find tools here, show prices first and pay only through `paidmcp-client`
+
+The site shows the skill (a hero tab and the "let your agent do it" path on `/connect`) only when `NEXT_PUBLIC_SKILL_INSTALL_CMD` is set to the install command, for example `npx skills add paidmcp/directory`. Set it after you have run that command against the published skill and seen it work.
+
+## How the code is organised
+
+- `app/`: routes only. Pages are server components that compose pieces from `components/` and read copy from `lib/content/`.
+- `components/`: React components. `components/ui/` holds the small shared ones (chip group, price row, check list, step lists, page hero). Client components are small islands; the text around them is server-rendered.
+- `lib/`: everything that is not a component.
+  - `lib/content/`: page copy as data. The HTML pages and the Markdown versions (`lib/markdown.ts`) both render it, so they cannot drift apart.
+  - `lib/listing-rules.mjs`: the listing rules, used by `scripts/validate-directory.mjs` in CI and by the listing builder on `/submit`.
+  - `lib/directory.ts`: the listings. Server only; client components receive what they need as props, so `directory.json` is never shipped to the browser.
+  - `lib/format.ts`, `lib/caps.ts`: price formatting, connect configs, and `paidmcp-client`'s default spend caps with the one function that decides what they do to a call.
+  - `lib/guides.json`: the list of guide pages. It feeds the Markdown rewrites in `next.config.js`, the sitemap and `llms.txt`. A new guide needs an entry there, a page in `app/`, and its content in `lib/content/` and `lib/markdown.ts`.
+  - `lib/brand.ts`: brand colours for generated images. `app/globals.css` holds the same colours as CSS tokens and `app/icon.svg` is the static favicon; a colour change touches all three.
+- `app/globals.css`: design tokens, component classes and motion. Tailwind utilities map onto the tokens (`bg-surface`, `text-muted`, `text-accent`, `font-head`, `font-mono`). Motion is CSS only, uses transform and opacity, and is switched off under `prefers-reduced-motion`.
 
 ## Commands
 
@@ -28,6 +53,8 @@ The homepage renders these sections separately.
 pnpm install
 pnpm run dev
 ```
+
+`pnpm run check` runs everything CI runs except the live endpoint probe: data validation, lint, typecheck, unit tests and a production build.
 
 ## Data source
 

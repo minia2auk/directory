@@ -1,37 +1,46 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
-import { RouteTransition } from "../components/RouteTransition";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { home } from "@/lib/content/home";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { themeColors, themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
+// Variable fonts: one file per family covers every weight used.
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const grotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-grotesk",
+  display: "swap",
+});
+// Used for labels and code, so it can arrive after first paint.
+const jbmono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jbmono",
+  display: "swap",
+  preload: false,
+});
+
+// Defaults only. Each page sets its own title, description, canonical URL and
+// share card with pageMetadata() from lib/metadata.ts.
 export const metadata: Metadata = {
-  metadataBase: new URL("https://paidmcp.dev"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "PaidMCP Directory",
-    template: "%s | PaidMCP Directory",
+    default: `${home.metaTitle} | ${SITE_NAME}`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Discover and install paid MCP servers with transparent per-call pricing.",
-  applicationName: "PaidMCP Directory",
-  openGraph: {
-    title: "PaidMCP Directory",
-    description:
-      "Discover and install paid MCP servers with transparent per-call pricing.",
-    url: "https://paidmcp.dev",
-    siteName: "PaidMCP Directory",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PaidMCP Directory",
-    description:
-      "Discover and install paid MCP servers with transparent per-call pricing.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  description: home.summary,
+  applicationName: SITE_NAME,
+  robots: { index: true, follow: true },
 };
+
+export const viewport: Viewport = { themeColor: themeColors };
 
 export default function RootLayout({
   children,
@@ -39,39 +48,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
-        <div className="pointer-events-none fixed inset-0 -z-10 grid-overlay opacity-30" />
-        <header className="sticky top-0 z-20 border-b border-neutral-800/70 glass">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <Link
-              href="/"
-              className="font-semibold tracking-wide text-neutral-100"
-            >
-              paidmcp.dev
-            </Link>
-            <nav className="flex items-center gap-5 text-sm text-neutral-300">
-              <Link className="hover:text-white" href="/submit">
-                Submit
-              </Link>
-              <Link className="hover:text-white" href="/build">
-                Build
-              </Link>
-              <Link className="hover:text-white" href="/connect">
-                Connect
-              </Link>
-              <Link
-                className="hover:text-white"
-                href="https://github.com/paidmcp"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <RouteTransition>{children}</RouteTransition>
+    // The theme script sets data-theme before React hydrates.
+    <html
+      lang="en"
+      className={`${inter.variable} ${grotesk.variable} ${jbmono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="flex min-h-screen flex-col bg-bg font-sans text-ink">
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
         {process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN ? (
           <Script
             defer
@@ -79,12 +68,6 @@ export default function RootLayout({
             src="https://plausible.io/js/script.js"
           />
         ) : null}
-        <footer className="mt-20 border-t border-neutral-800/70">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-xs text-neutral-400">
-            <p>PaidMCP Directory</p>
-            <p>Built for agentic AI tools</p>
-          </div>
-        </footer>
       </body>
     </html>
   );

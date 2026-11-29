@@ -1,116 +1,1036 @@
 @import "tailwindcss";
 
-html,
-body {
-  background: #07090f;
-  color: #e5e7eb;
+/* Tokens. Dark is the default; [data-theme="light"] is set on <html> by the
+   theme script in app/layout.tsx and by the toggle in the header. */
+:root {
+  --bg: #0b0c0a;
+  --surface: #121411;
+  --surface-2: #1a1c18;
+  --line: #272a24;
+  --line-2: #3d4138;
+  --text: #eef0ea;
+  --muted: #a9aea3;
+  --faint: #868b80;
+  /* Brand lime. --fill is the solid brand colour in both themes;
+     --accent is the lime-family colour that is safe as text on the page. */
+  --fill: #d2ff4d;
+  --fill-ink: #0b0c0a;
+  --accent: #d2ff4d;
+  --accent-soft: rgba(210, 255, 77, 0.1);
+  --accent-line: rgba(210, 255, 77, 0.4);
+  --warn: #ff9a5a;
+  --warn-soft: rgba(255, 154, 90, 0.12);
+  /* Headline emphasis is lime text on dark... */
+  --hl-ink: var(--accent);
+  --hl-bg: transparent;
+  --primary-border: var(--fill);
+  --dot: rgba(238, 240, 234, 0.07);
+  --lift: 0 22px 44px -28px rgba(0, 0, 0, 0.9);
+  /* The terminal stays dark in both themes. */
+  --t-bg: #0e0f0c;
+  --t-line: #272a24;
+  --t-text: #e2e5dc;
+  --t-muted: #8f9488;
+  --t-accent: #d2ff4d;
+  --t-warn: #ff9a5a;
+  color-scheme: dark;
 }
 
-body {
-  background-image:
-    radial-gradient(
-      circle at 10% 10%,
-      rgba(59, 130, 246, 0.22),
-      transparent 28%
-    ),
-    radial-gradient(
-      circle at 85% 20%,
-      rgba(16, 185, 129, 0.2),
-      transparent 30%
-    ),
-    radial-gradient(circle at 65% 80%, rgba(99, 102, 241, 0.2), transparent 35%);
-  background-attachment: fixed;
+:root[data-theme="light"] {
+  --bg: #f5f6f0;
+  --surface: #ffffff;
+  --surface-2: #eceee5;
+  --line: #dde0d4;
+  --line-2: #b8bdae;
+  --text: #11130f;
+  --muted: #4d5248;
+  --faint: #646a5e;
+  /* Lime cannot be text on a light page, so text accents turn deep olive
+     and the lime itself stays a fill with dark ink on it. */
+  --accent: #4a6400;
+  --accent-soft: rgba(170, 220, 0, 0.2);
+  --accent-line: rgba(74, 100, 0, 0.45);
+  --warn: #a6470a;
+  --warn-soft: rgba(166, 71, 10, 0.1);
+  /* ...and a lime highlighter behind ink on light. */
+  --hl-ink: var(--text);
+  --hl-bg: var(--fill);
+  --primary-border: var(--fill-ink);
+  --dot: rgba(17, 19, 15, 0.09);
+  --lift: 0 22px 40px -28px rgba(17, 19, 15, 0.35);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-brand: var(--fill);
+  --color-brand-ink: var(--fill-ink);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-t-line: var(--t-line);
+  --color-t-muted: var(--t-muted);
+  --color-t-accent: var(--t-accent);
+  --color-t-warn: var(--t-warn);
+  /* Two type sizes between Tailwind's xs/sm and sm/base, and the card radius. */
+  --text-13: 0.8125rem;
+  --text-15: 0.9375rem;
+  --radius-card: 14px;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-head: var(--font-grotesk), var(--font-inter), system-ui, sans-serif;
+  --font-mono:
+    var(--font-jbmono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.25);
-  color: #f9fafb;
+  background: var(--accent-soft);
 }
 
-.glass {
-  background: linear-gradient(
-    180deg,
-    rgba(17, 24, 39, 0.75) 0%,
-    rgba(3, 7, 18, 0.65) 100%
-  );
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-}
-
-.animated-gradient-text {
-  background: linear-gradient(120deg, #a5b4fc, #22d3ee, #34d399, #a5b4fc);
-  background-size: 300% 300%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: gradient-shift 8s ease infinite;
-}
-
-.grid-overlay {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-.hover-lift {
-  transition:
-    transform 240ms ease,
-    box-shadow 240ms ease,
-    border-color 240ms ease;
-}
-
-.hover-lift:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 20px 60px -24px rgba(45, 212, 191, 0.45);
-}
-
-.pulse-dot {
-  position: relative;
-}
-
-.pulse-dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  border: 1px solid rgba(94, 234, 212, 0.5);
-  animation: pulse-ring 1.8s ease-out infinite;
-}
-
-@keyframes gradient-shift {
-  0% {
-    background-position: 0% 50%;
+@layer components {
+  .pm-wrap {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: clamp(16px, 4vw, 40px);
   }
-  50% {
-    background-position: 100% 50%;
+
+  /* Vertical rhythm: one padding for full sections, one for tighter pages. */
+  .pm-section {
+    padding-block: clamp(40px, 6vw, 76px);
+  }
+
+  .pm-section-sm {
+    padding-block: clamp(32px, 5vw, 60px);
+  }
+
+  .pm-hero {
+    padding-top: clamp(36px, 6vw, 84px);
+    padding-bottom: clamp(32px, 5vw, 72px);
+  }
+
+  .pm-dots {
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* ---------- type ---------- */
+  .pm-h1 {
+    max-width: 18ch;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: clamp(2.125rem, 4.8vw, 3.75rem);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .pm-h1-display {
+    max-width: none;
+    font-size: clamp(2.375rem, 5.4vw, 4.25rem);
+  }
+
+  .pm-lead {
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+    line-height: 1.6;
+  }
+
+  .pm-h2 {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: clamp(1.625rem, 3vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .pm-h3 {
+    font-family: var(--font-head);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .pm-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Headline emphasis: lime text on dark, lime highlighter behind ink on light. */
+  .pm-hl {
+    color: var(--hl-ink);
+    background: var(--hl-bg);
+    /* Room for the highlighter, without moving the text off the left edge. */
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    border-radius: 0.1em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* ---------- links ---------- */
+  .pm-navlink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .pm-navlink:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .pm-navlink[aria-current="page"] {
+    color: var(--text);
+  }
+
+  .pm-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-line);
+    text-underline-offset: 3px;
+  }
+
+  .pm-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .pm-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    transition: color 0.15s ease;
+  }
+
+  .pm-arrow svg {
+    flex: none;
+    transition: transform 0.2s ease;
+  }
+
+  .pm-arrow:hover {
+    color: var(--accent);
+  }
+
+  .pm-arrow:hover svg {
+    transform: translateX(4px);
+  }
+
+  .pm-footlink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    transition: color 0.15s ease;
+  }
+
+  .pm-footlink:hover {
+    color: var(--text);
+  }
+
+  /* Makes the whole card clickable while buttons inside stay usable. */
+  .pm-cardlink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+
+  .pm-card-hover:hover .pm-cardlink {
+    color: var(--accent);
+  }
+
+  /* ---------- buttons, chips, badges ---------- */
+  .pm-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 1px solid var(--line-2);
+    background: transparent;
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      border-color 0.15s ease,
+      filter 0.15s ease;
+  }
+
+  .pm-btn:hover {
+    border-color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .pm-btn:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .pm-btn-primary,
+  .pm-btn-primary:hover {
+    background: var(--fill);
+    border-color: var(--primary-border);
+    color: var(--fill-ink);
+  }
+
+  .pm-btn-primary:hover {
+    filter: brightness(1.06);
+  }
+
+  .pm-btn-sm {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 0.8125rem;
+    border-radius: 8px;
+  }
+
+  /* Small controls keep a 44px hit area: the pseudo-element makes up the
+     difference between the control's height and 44px. */
+  .pm-btn-sm::after,
+  .pm-chip::after,
+  .pm-tchip::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-height) - 44px) / 2) 0;
+  }
+
+  .pm-btn-sm,
+  .pm-chip {
+    --control-height: 36px;
+  }
+
+  .pm-tchip {
+    --control-height: 30px;
+  }
+
+  .pm-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .pm-icon-btn:hover {
+    color: var(--text);
+    border-color: var(--line-2);
+  }
+
+  .pm-icon-btn svg {
+    transition: transform 0.35s ease;
+  }
+
+  .pm-icon-btn:active svg {
+    transform: rotate(180deg);
+  }
+
+  .pm-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .pm-chip:hover {
+    color: var(--text);
+    border-color: var(--line-2);
+  }
+
+  .pm-chip[aria-pressed="true"] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  .pm-tchip {
+    position: relative;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--t-line);
+    background: transparent;
+    color: var(--t-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .pm-tchip:hover {
+    color: var(--t-text);
+    border-color: var(--t-muted);
+  }
+
+  .pm-tchip[aria-pressed="true"] {
+    background: var(--t-accent);
+    border-color: var(--t-accent);
+    color: var(--fill-ink);
+  }
+
+  .pm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--line-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .pm-badge-live {
+    color: var(--accent);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+
+  .pm-badge-warn {
+    color: var(--warn);
+    border-color: var(--warn);
+    background: var(--warn-soft);
+  }
+
+  /* ---------- surfaces ---------- */
+  .pm-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    transition:
+      transform 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  /* A card whose title link covers it: controls inside stay clickable. */
+  .pm-card :is(button, .pm-btn) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pm-card-hover:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-line);
+    box-shadow: var(--lift);
+  }
+
+  .pm-code {
+    margin: 0;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.65;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* The dotted line between a tool name and its price. */
+  .pm-leader {
+    flex: 1 1 12px;
+    min-width: 12px;
+    border-bottom: 1px dotted var(--line-2);
+    transform: translateY(-4px);
+  }
+
+  .pm-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .pm-row:hover {
+    background: var(--surface-2);
+  }
+
+  .pm-row[aria-pressed="true"] {
+    background: var(--accent-soft);
+  }
+
+  .pm-row .pm-price {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  .pm-row:hover .pm-price {
+    transform: scale(1.1);
+  }
+
+  .pm-term {
+    background: var(--t-bg);
+    border: 1px solid var(--t-line);
+    color: var(--t-text);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+
+  /* ---------- forms ---------- */
+  .pm-input,
+  .pm-field input {
+    width: 100%;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .pm-input:focus,
+  .pm-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* The search box, with room for its icon. */
+  .pm-input {
+    min-height: 48px;
+    padding: 0 14px 0 44px;
+    border-radius: 12px;
+    font-size: 0.9375rem;
+  }
+
+  .pm-input::placeholder {
+    color: var(--faint);
+  }
+
+  .pm-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .pm-field label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .pm-field input {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 0.875rem;
+  }
+
+  .pm-range {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* ---------- FAQ ---------- */
+  .pm-faq {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pm-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 10px 0;
+    list-style: none;
+    cursor: pointer;
+    color: var(--text);
+    font-family: var(--font-head);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    transition: color 0.15s ease;
+  }
+
+  .pm-faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .pm-faq summary::after {
+    content: "+";
+    flex: none;
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1;
+    transition: transform 0.2s ease;
+  }
+
+  .pm-faq[open] summary::after {
+    transform: rotate(45deg);
+  }
+
+  .pm-faq summary:hover {
+    color: var(--accent);
+  }
+
+  .pm-faq p {
+    margin: 0 0 22px;
+    max-width: 64ch;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  /* ---------- motion: transform and opacity only ---------- */
+  .pm-rise,
+  .pm-stagger > * {
+    animation: pm-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  .pm-stagger > *:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .pm-stagger > *:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .pm-stagger > *:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .pm-stagger > *:nth-child(5) {
+    animation-delay: 0.24s;
+  }
+  .pm-stagger > *:nth-child(6) {
+    animation-delay: 0.3s;
+  }
+  .pm-stagger > *:nth-child(7) {
+    animation-delay: 0.36s;
+  }
+  .pm-stagger > *:nth-child(8) {
+    animation-delay: 0.42s;
+  }
+  .pm-stagger > *:nth-child(n + 9) {
+    animation-delay: 0.48s;
+  }
+
+  .pm-live {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .pm-live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: pm-ping 2s ease-out infinite;
+  }
+
+  .pm-term .pm-live {
+    background: var(--t-accent);
+  }
+
+  .pm-marquee-box {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 7%,
+      #000 93%,
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 7%,
+      #000 93%,
+      transparent
+    );
+  }
+
+  .pm-marquee {
+    display: flex;
+    width: max-content;
+    animation: pm-marquee 60s linear infinite;
+  }
+
+  .pm-marquee-box:hover .pm-marquee {
+    animation-play-state: paused;
+  }
+
+  /* The paid-call sequence: every line is always readable, each one lights
+     up in turn. Remounting the terminal (a new React key) restarts it. */
+  .pm-l1 {
+    animation: pm-l1 11s ease infinite;
+  }
+  .pm-l2 {
+    animation: pm-l2 11s ease infinite;
+  }
+  .pm-l3 {
+    animation: pm-l3 11s ease infinite;
+  }
+  .pm-l4 {
+    animation: pm-l4 11s ease infinite;
+  }
+
+  .pm-stamp {
+    display: inline-block;
+    transform: rotate(-6deg);
+    animation: pm-stamp 11s cubic-bezier(0.2, 0.9, 0.3, 1.2) infinite;
+  }
+
+  .pm-bar {
+    height: 2px;
+    background: var(--t-accent);
+    transform-origin: left center;
+    animation: pm-bar 11s linear infinite;
+  }
+
+  .pm-caret {
+    display: inline-block;
+    width: 8px;
+    height: 15px;
+    margin-left: 4px;
+    vertical-align: -2px;
+    background: var(--t-accent);
+    animation: pm-blink 1.1s steps(1) infinite;
+  }
+
+  /* A value that just changed. */
+  .pm-pop {
+    display: inline-block;
+    transform-origin: right center;
+    animation: pm-pop 0.35s ease;
+  }
+
+  /* Endpoint signal: four bars that keep moving. */
+  .pm-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 16px;
+    flex: none;
+  }
+
+  .pm-eq > span {
+    width: 3px;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--accent);
+    transform-origin: center bottom;
+    animation: pm-eq 1.2s ease-in-out infinite;
+  }
+
+  .pm-eq > span:nth-child(2) {
+    animation-delay: -0.9s;
+  }
+  .pm-eq > span:nth-child(3) {
+    animation-delay: -0.3s;
+  }
+  .pm-eq > span:nth-child(4) {
+    animation-delay: -0.6s;
+  }
+
+  /* A line of light that travels along the hero's bottom edge. */
+  .pm-beam {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: pm-beam 6s linear infinite;
+    pointer-events: none;
+  }
+
+  /* Checks that tick in one after another, like a test run. */
+  /* Each item sets --i to its index (see CheckList). */
+  .pm-run > li {
+    animation: pm-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(0.3s + var(--i, 0) * 0.25s);
+  }
+
+  .pm-run > li svg {
+    animation: pm-tick 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5) backwards;
+    animation-delay: inherit;
+  }
+
+  /* The line a code sample draws attention to. */
+  .pm-code-mark {
+    display: inline-block;
+    margin: 0 -6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--t-accent) 16%, transparent);
+    color: var(--t-accent);
+  }
+}
+
+@keyframes pm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pm-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
   }
   100% {
-    background-position: 0% 50%;
+    transform: scale(2.8);
+    opacity: 0;
   }
 }
 
-@keyframes pulse-ring {
-  0% {
-    opacity: 0.7;
-    transform: scale(0.85);
+@keyframes pm-marquee {
+  to {
+    transform: translateX(-50%);
   }
+}
+
+@keyframes pm-l1 {
+  0% {
+    opacity: 0.3;
+  }
+  4%,
+  92% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes pm-l2 {
+  0%,
+  16% {
+    opacity: 0.3;
+  }
+  20%,
+  92% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes pm-l3 {
+  0%,
+  32% {
+    opacity: 0.3;
+  }
+  36%,
+  92% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes pm-l4 {
+  0%,
+  48% {
+    opacity: 0.3;
+  }
+  52%,
+  92% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes pm-stamp {
+  0%,
+  50% {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.6);
+  }
+  55%,
+  92% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+  97%,
   100% {
     opacity: 0;
-    transform: scale(1.7);
+    transform: rotate(-6deg) scale(1);
+  }
+}
+
+@keyframes pm-bar {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  52%,
+  92% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  97%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes pm-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pm-pop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.5;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pm-eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pm-beam {
+  from {
+    transform: translateX(-260px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes pm-tick {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animated-gradient-text,
-  .pulse-dot::after {
-    animation: none !important;
+  html {
+    scroll-behavior: auto;
   }
 
-  .hover-lift,
-  .hover-lift:hover {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
     transition: none !important;
-    transform: none !important;
-    box-shadow: none !important;
   }
 }

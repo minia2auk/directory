@@ -1,0 +1,87 @@
+import "server-only";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Logo } from "@/components/Logo";
+import { brand } from "./brand";
+
+/** Shared pieces for the generated share images. */
+
+export const OG_SIZE = { width: 1200, height: 630 };
+
+async function loadFonts() {
+  const dir = join(process.cwd(), "assets", "fonts");
+  const [grotesk, mono] = await Promise.all([
+    readFile(join(dir, "SpaceGrotesk-Bold.ttf")),
+    readFile(join(dir, "JetBrainsMono-Medium.ttf")),
+  ]);
+  return [
+    {
+      name: "Space Grotesk",
+      data: grotesk,
+      weight: 700 as const,
+      style: "normal" as const,
+    },
+    {
+      name: "JetBrains Mono",
+      data: mono,
+      weight: 500 as const,
+      style: "normal" as const,
+    },
+  ];
+}
+
+let fonts: ReturnType<typeof loadFonts> | undefined;
+
+/** The two font files, read once however many images are drawn. */
+export function ogFonts() {
+  fonts ??= loadFonts();
+  return fonts;
+}
+
+/** The dark frame every share image sits in: brand row on top, content below. */
+export function OgFrame({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: "56px 64px",
+        backgroundColor: brand.ink,
+        color: brand.text,
+        fontFamily: "Space Grotesk",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <Logo size={56} fill={brand.lime} ink={brand.ink} />
+          <span style={{ fontSize: 36, letterSpacing: -1 }}>paidmcp</span>
+        </div>
+        <span
+          style={{
+            fontFamily: "JetBrains Mono",
+            fontSize: 22,
+            color: brand.faint,
+          }}
+        >
+          {label}
+        </span>
+      </div>
+      {children}
+    </div>
+  );
+}

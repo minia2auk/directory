@@ -1,14 +1,37 @@
 import type { Metadata } from "next";
-import { AnimatedInView } from "../../../components/AnimatedInView";
-import data from "../../../directory.json";
-import { InstallSnippet } from "../../../components/InstallSnippet";
-import { PricingTable } from "../../../components/PricingTable";
-import { paymentOptions } from "../../../components/chains";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ConnectCard } from "@/components/ConnectCard";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  SampleCall,
+  SpendEstimate,
+  ToolList,
+  ToolSelectionProvider,
+} from "@/components/ToolSelection";
+import { CheckList } from "@/components/ui/CheckList";
+import { ExternalLink } from "@/components/ui/ExternalLink";
+import { PageHero } from "@/components/ui/PageHero";
+import { paymentOptions } from "@/lib/chains";
+import { endpointChecks, endpointChecksNote } from "@/lib/content/home";
+import { getMcp, mcps, relatedMcps } from "@/lib/directory";
+import {
+  connectCommand,
+  formatDate,
+  isLive,
+  managedConfig,
+  mcpPath,
+  nativeConfig,
+  priceRange,
+  toolCount,
+} from "@/lib/format";
+import { pageMetadata } from "@/lib/metadata";
+import { listingSchema } from "@/lib/schema";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return data.mcps.map((mcp) => ({ id: mcp.id }));
+  return mcps.map((mcp) => ({ id: mcp.id }));
 }
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -17,97 +40,171 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const mcp = data.mcps.find((item) => item.id === id);
-  if (!mcp) {
-    return { title: "MCP not found" };
-  }
+  const mcp = getMcp(id);
+  if (!mcp) return { title: "MCP not found" };
 
-  return {
-    title: mcp.name,
-    description: mcp.tagline,
-    alternates: { canonical: `/mcp/${mcp.id}` },
-    openGraph: {
-      title: mcp.name,
-      description: mcp.tagline,
-      url: `https://paidmcp.dev/mcp/${mcp.id}`,
-      type: "website",
-    },
-  };
+  return pageMetadata({
+    path: mcpPath(mcp.id),
+    title: `${mcp.name}: paid MCP server, ${priceRange(mcp.tools)} per call`,
+    description: `${mcp.tagline}. ${toolCount(mcp.tools)}, pay per call with ${paymentOptions(mcp.chains)} over x402.`,
+  });
 }
 
 export default async function McpDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const mcp = data.mcps.find((item) => item.id === id);
-  if (!mcp) {
-    return <main className="mx-auto max-w-4xl px-6 py-12">MCP not found.</main>;
-  }
+  const mcp = getMcp(id);
+  if (!mcp) notFound();
+
+  const live = isLive(mcp);
+  const pay = paymentOptions(mcp.chains);
+  const facts = [
+    { label: "Pay with", value: pay },
+    { label: "Price per call", value: priceRange(mcp.tools) },
+    { label: "Paid tools", value: String(mcp.tools.length) },
+    { label: "Author", value: mcp.author },
+    { label: "Listed", value: formatDate(mcp.addedAt) },
+  ];
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12">
-      <AnimatedInView>
-        <section className="glass rounded-2xl p-8">
-          <h1 className="text-3xl font-semibold md:text-4xl">{mcp.name}</h1>
-          <p className="mt-3 max-w-3xl text-neutral-300">{mcp.description}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <span
-              className={`rounded-full border px-3 py-1 text-xs ${
-                (mcp.listingType ?? "example") === "live"
-                  ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200"
-                  : "border-neutral-700 bg-neutral-900/60 text-neutral-300"
-              }`}
-            >
-              {(mcp.listingType ?? "example") === "live"
-                ? "Live listing"
-                : "Example listing"}
+    <main>
+      <JsonLd data={listingSchema(mcp)} />
+
+      <PageHero
+        beam
+        eyebrow={
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-2 normal-case tracking-normal text-faint"
+          >
+            <Link href="/" className="pm-link">
+              Directory
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span>{mcp.id}</span>
+          </nav>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            {mcp.name}
+            <span className={live ? "pm-badge pm-badge-live" : "pm-badge"}>
+              {live ? <span className="pm-live" aria-hidden="true" /> : null}
+              {live ? "Live" : "Example"}
             </span>
-            {mcp.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-neutral-700 bg-neutral-900/60 px-3 py-1 text-xs text-neutral-300"
+            {mcp.trialSupported ? (
+              <span className="pm-badge">Free testnet trial</span>
+            ) : null}
+          </span>
+        }
+        lead={mcp.description}
+      >
+        <div className="flex max-w-[760px] flex-wrap items-center gap-x-7 gap-y-2 rounded-xl border border-line bg-surface px-4.5 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="pm-eq" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="text-sm font-medium">Endpoint checked daily</span>
+          </div>
+          <span className="min-w-0 break-all font-mono text-13 text-faint">
+            {mcp.endpoint}
+          </span>
+        </div>
+        <dl className="flex flex-wrap gap-x-9 gap-y-3 text-sm">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex flex-col gap-0.5">
+              <dt className="pm-eyebrow text-faint">{fact.label}</dt>
+              <dd className="font-medium">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+          <a href="#connect" className="pm-btn pm-btn-primary">
+            Connect this server
+          </a>
+          <ExternalLink href={mcp.github} className="pm-btn">
+            View source on GitHub
+          </ExternalLink>
+        </div>
+        <ul aria-label="Tags" className="flex flex-wrap gap-2">
+          {mcp.tags.map((tag) => (
+            <li key={tag} className="pm-badge">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      </PageHero>
+
+      <section className="pm-section-sm">
+        <ToolSelectionProvider tools={mcp.tools}>
+          <div className="pm-wrap flex flex-wrap items-start gap-x-12 gap-y-10">
+            <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-10">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <h2 className="pm-h3 text-2xl">Tools and prices</h2>
+                  <p className="text-sm text-muted">
+                    Pick a tool to replay a call and estimate what it will cost
+                    you.
+                  </p>
+                </div>
+                <ToolList />
+              </div>
+
+              <div className="pm-card flex flex-col gap-4.5 p-6">
+                <div className="flex flex-col gap-1.5">
+                  <h2 className="pm-h3 text-xl">What PaidMCP checks</h2>
+                  <p className="text-sm text-muted">{endpointChecksNote}</p>
+                </div>
+                <CheckList
+                  animated
+                  items={endpointChecks}
+                  className="grid gap-x-7 gap-y-3.5 text-sm leading-normal text-muted sm:grid-cols-2"
+                />
+              </div>
+            </div>
+
+            <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-5 lg:sticky lg:top-6">
+              <SampleCall pay={pay} />
+              <ConnectCard
+                snippets={{
+                  managed: managedConfig(mcp),
+                  native: nativeConfig(mcp),
+                  cli: connectCommand(mcp),
+                }}
+              />
+              <SpendEstimate />
+            </aside>
+          </div>
+        </ToolSelectionProvider>
+      </section>
+
+      <section className="pm-section-sm border-t border-line bg-surface">
+        <div className="pm-wrap flex flex-col gap-5">
+          <h2 className="pm-h3 text-2xl">More servers like this</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {relatedMcps(mcp).map((other) => (
+              <article
+                key={other.id}
+                className="pm-card pm-card-hover flex flex-col gap-2.5 bg-bg p-5.5"
               >
-                {tag}
-              </span>
+                <h3 className="pm-h3 text-lg">
+                  <Link
+                    href={mcpPath(other.id)}
+                    className="pm-cardlink transition-colors"
+                  >
+                    {other.name}
+                  </Link>
+                </h3>
+                <p className="text-sm text-muted">{other.tagline}</p>
+                <span className="mt-auto font-mono text-xs text-faint">
+                  {toolCount(other.tools)}, {priceRange(other.tools)} per call
+                </span>
+              </article>
             ))}
           </div>
-          <p className="mt-5 text-sm text-neutral-400">
-            Endpoint: {mcp.endpoint}
-          </p>
-          <p className="mt-1 text-sm text-neutral-400">
-            Pay with: {paymentOptions(mcp.chains) || "USDC on Base"}
-          </p>
-          <p className="mt-1 text-sm text-neutral-400">Author: {mcp.author}</p>
-          <p className="mt-1 text-sm text-neutral-400">
-            GitHub:{" "}
-            <a
-              href={mcp.github}
-              className="text-cyan-300 hover:text-cyan-200"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {mcp.github}
-            </a>
-          </p>
-          {mcp.trialSupported ? (
-            <p className="mt-2 text-xs text-emerald-300">
-              Free testnet trial available
-            </p>
-          ) : null}
-        </section>
-      </AnimatedInView>
-
-      <AnimatedInView className="mt-10" delay={0.06}>
-        <section>
-          <h2 className="mb-3 text-xl font-semibold">Pricing</h2>
-          <PricingTable tools={mcp.tools} />
-        </section>
-      </AnimatedInView>
-
-      <AnimatedInView className="mt-10" delay={0.1}>
-        <section>
-          <h2 className="mb-3 text-xl font-semibold">Install</h2>
-          <InstallSnippet endpoint={mcp.endpoint} />
-        </section>
-      </AnimatedInView>
+        </div>
+      </section>
     </main>
   );
 }

@@ -1,180 +1,258 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { AnimatedInView } from "../components/AnimatedInView";
-import { MagneticButton } from "../components/MagneticButton";
-import data from "../directory.json";
-import { chains } from "../components/chains";
-import { McpCard } from "../components/McpCard";
+import { Suspense } from "react";
+import {
+  DirectoryBrowser,
+  DirectoryFallback,
+} from "@/components/DirectoryBrowser";
+import { Faq } from "@/components/Faq";
+import { HeroInstall } from "@/components/HeroInstall";
+import { ArrowRight } from "@/components/icons";
+import { JsonLd } from "@/components/JsonLd";
+import { PaidCall } from "@/components/PaidCall";
+import { CheckList } from "@/components/ui/CheckList";
+import { PageHero } from "@/components/ui/PageHero";
+import { CAPS } from "@/lib/caps";
+import { toCard } from "@/lib/card";
+import { paymentOptions } from "@/lib/chains";
+import { home, homeFaq, paidCallSteps } from "@/lib/content/home";
+import { listedChains, mcps, stats } from "@/lib/directory";
+import { money, usd } from "@/lib/format";
+import { pageMetadata } from "@/lib/metadata";
+import { faqSchema, listingIndexSchema, siteSchema } from "@/lib/schema";
+import { SKILL_COMMAND } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "PaidMCP Directory",
-  description:
-    "Discover and install paid MCP servers with transparent per-call pricing.",
-  alternates: {
-    canonical: "/",
+export const metadata = pageMetadata({
+  path: "/",
+  title: home.metaTitle,
+  description: home.summary,
+});
+
+const installOptions = [
+  ...(SKILL_COMMAND
+    ? [
+        {
+          id: "skill",
+          label: "Agent skill",
+          command: SKILL_COMMAND,
+          hint: "Teaches your agent to search this directory, read prices and stay inside your spend caps.",
+        },
+      ]
+    : []),
+  {
+    id: "cli",
+    label: "Wallet CLI",
+    command: "npx paidmcp-client init",
+    hint: "Creates a local wallet with spend caps on the Base Sepolia testnet. Free to try.",
   },
+];
+
+const glance = [
+  { value: stats.servers, label: "servers listed" },
+  { value: stats.tools, label: "paid tools" },
+  { value: money(stats.lowestPrice), label: "lowest price per call" },
+  {
+    value: stats.chains,
+    label: `chains: ${listedChains.map((chain) => chain.label).join(", ")}`,
+  },
+];
+
+const stepBadge = {
+  neutral: "pm-badge",
+  warn: "pm-badge pm-badge-warn",
+  live: "pm-badge pm-badge-live",
 };
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string | string[]; chain?: string | string[] }>;
-}) {
-  const params = await searchParams;
-  const first = (value?: string | string[]) =>
-    Array.isArray(value) ? value[0] : value;
-  const query = first(params.q) ?? "";
-  const requestedChain = first(params.chain) ?? "all";
-  const chain = chains.some((c) => c.id === requestedChain)
-    ? requestedChain
-    : "all";
-  const listedChains = new Set(data.mcps.flatMap((mcp) => mcp.chains ?? []));
-  const chainOptions = chains.filter((c) => listedChains.has(c.id));
-  const totalTools = data.mcps.reduce((acc, mcp) => acc + mcp.tools.length, 0);
-  const promotedLiveFallback = data.mcps.slice(0, 2).map((mcp) => ({
-    ...mcp,
-    listingType: "live",
-    trialSupported: true,
-  }));
-  const liveMcps = data.mcps.filter(
-    (mcp) => (mcp.listingType ?? "example") === "live",
-  );
-  const effectiveLive = liveMcps.length > 0 ? liveMcps : promotedLiveFallback;
-  const exampleMcps = data.mcps.filter(
-    (mcp) => (mcp.listingType ?? "example") === "example",
-  );
+const audiences = [
+  {
+    eyebrow: "If you run agents",
+    title: "Give your agent a budget, not a credit card.",
+    points: [
+      `Caps per call, per session and per day. The defaults are ${usd(CAPS.perCall)}, ${usd(CAPS.session)} and ${usd(CAPS.daily)}.`,
+      `Any payment of ${usd(CAPS.confirmAbove)} or more waits for your approval.`,
+      "Start free on the Base Sepolia testnet and switch to live when you trust it.",
+    ],
+    href: "/connect",
+    cta: "Connect and pay guide",
+  },
+  {
+    eyebrow: "If you build MCP servers",
+    title: "Price a tool in one line. Get paid on every call.",
+    points: [
+      "Set priceUsdt on a tool in the open template and deploy.",
+      "Payments settle to a wallet you control, in USDC on Base or USDT0 on Plasma.",
+      "Listing is one pull request. CI checks your endpoint for you.",
+    ],
+    href: "/build",
+    cta: "Build and list your server",
+  },
+];
 
-  const matchesFilters = (mcp: (typeof data.mcps)[number]) => {
-    const text = [
-      mcp.name,
-      mcp.tagline,
-      mcp.description,
-      ...mcp.tags,
-      ...mcp.tools.map((tool) => tool.name),
-    ]
-      .join(" ")
-      .toLowerCase();
-    const matchesQuery =
-      query.trim() === "" || text.includes(query.trim().toLowerCase());
-    const matchesChain = chain === "all" || (mcp.chains ?? []).includes(chain);
-    return matchesQuery && matchesChain;
-  };
-  const filteredLive = effectiveLive.filter(matchesFilters);
-  const filteredExamples = exampleMcps.filter(matchesFilters);
+const cards = mcps.map(toCard);
+// The first two tools of each listing, for the price ticker.
+const ticker = mcps.flatMap((mcp) => mcp.tools.slice(0, 2));
+
+function Ticker({ hidden = false }: { hidden?: boolean }) {
+  return (
+    <div className="flex gap-9 pr-9" aria-hidden={hidden}>
+      {ticker.map((tool, index) => (
+        <span
+          key={`${tool.name}-${index}`}
+          className="inline-flex items-baseline gap-2.5 whitespace-nowrap font-mono text-13 text-muted"
+        >
+          {tool.name}
+          <span className="font-medium text-accent">
+            {money(tool.priceUsdt)}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const example = mcps[0];
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
-      <section className="glass relative overflow-hidden rounded-2xl p-8 md:p-12">
-        <div className="absolute -left-20 top-0 h-52 w-52 rounded-full bg-cyan-500/20 blur-3xl" />
-        <div className="absolute -right-20 bottom-0 h-52 w-52 rounded-full bg-emerald-400/20 blur-3xl" />
+    <main>
+      <JsonLd
+        data={[
+          ...siteSchema(home.summary),
+          listingIndexSchema(mcps),
+          faqSchema(homeFaq),
+        ]}
+      />
 
-        <div className="relative">
-          <div className="mb-5 flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-neutral-400">
-            <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-emerald-300" />
-            Agentic AI Marketplace
-          </div>
-          <h1 className="max-w-4xl text-4xl font-semibold leading-tight md:text-5xl">
-            Discover and deploy
-            <span className="animated-gradient-text"> paid MCP servers </span>
-            with frictionless per-call payments.
-          </h1>
-          <p className="mt-4 max-w-3xl text-neutral-300">
-            Powered by x402. Price each tool call in US dollars, get paid in
-            stablecoins (USDC on Base, USDT0 on Plasma, and more), and ship
-            production-ready agents without subscriptions.
-          </p>
+      <PageHero
+        size="display"
+        eyebrow={
+          <span className="flex items-center gap-2.5">
+            <span className="pm-live" aria-hidden="true" />
+            {stats.servers} servers, every endpoint probed daily
+          </span>
+        }
+        title={
+          <>
+            Paid MCP servers your agent can{" "}
+            <span className="pm-hl">pay per call.</span>
+          </>
+        }
+        lead={home.lead}
+        aside={
+          <PaidCall
+            className="pm-rise min-w-0"
+            header={`one paid call to ${example.name}`}
+            tool={example.tools[0].name}
+            price={example.tools[0].priceUsdt}
+            pay={paymentOptions(example.chains)}
+          />
+        }
+      >
+        <HeroInstall options={installOptions} />
+        <Link href="/build" className="pm-arrow">
+          Building a server? List it and get paid per call
+          <ArrowRight />
+        </Link>
+      </PageHero>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3 text-sm">
-            <span className="rounded-full border border-neutral-700 bg-neutral-900/80 px-3 py-1 text-neutral-200">
-              {data.mcps.length} MCPs listed
-            </span>
-            <span className="rounded-full border border-neutral-700 bg-neutral-900/80 px-3 py-1 text-neutral-200">
-              {totalTools} paid tools
-            </span>
-            <span className="rounded-full border border-neutral-700 bg-neutral-900/80 px-3 py-1 text-neutral-200">
-              AI-native payments
-            </span>
-          </div>
+      <section
+        aria-label="Directory at a glance"
+        className="border-b border-line"
+      >
+        <dl className="pm-wrap grid grid-cols-2 gap-5 py-5.5 md:grid-cols-4">
+          {glance.map((stat) => (
+            <div key={stat.label} className="flex flex-col-reverse gap-0.5">
+              <dt className="text-13 text-muted">{stat.label}</dt>
+              <dd className="font-head text-3xl font-semibold tracking-tight">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/build">
-              <MagneticButton className="rounded-md border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100 transition hover:bg-cyan-400/20">
-                Build your MCP
-              </MagneticButton>
-            </Link>
-            <Link href="/submit">
-              <MagneticButton className="rounded-md border border-neutral-700 bg-neutral-900/70 px-4 py-2 text-sm transition hover:border-neutral-500">
-                Submit listing
-              </MagneticButton>
-            </Link>
-            <Link href="/connect">
-              <MagneticButton className="rounded-md border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-100 transition hover:bg-emerald-400/20">
-                Connect & pay guide
-              </MagneticButton>
-            </Link>
-          </div>
+      <div className="pm-marquee-box border-b border-line bg-surface">
+        <div className="pm-marquee py-3">
+          <Ticker />
+          <Ticker hidden />
+        </div>
+      </div>
+
+      <section id="directory" aria-label="Directory" className="pm-section">
+        <div className="pm-wrap">
+          <Suspense
+            fallback={<DirectoryFallback cards={cards} chains={listedChains} />}
+          >
+            <DirectoryBrowser cards={cards} chains={listedChains} />
+          </Suspense>
         </div>
       </section>
 
-      <form className="mt-10 flex flex-wrap gap-2" method="get">
-        <input
-          name="q"
-          defaultValue={query}
-          placeholder="Search by name, tag, or tool"
-          className="w-full max-w-sm rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm outline-none focus:border-cyan-400"
-        />
-        <select
-          name="chain"
-          defaultValue={chain}
-          className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm"
-        >
-          <option value="all">All chains</option>
-          {chainOptions.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:border-neutral-500"
-        >
-          Filter
-        </button>
-      </form>
+      <section className="pm-section border-t border-line bg-surface">
+        <div className="pm-wrap flex flex-col gap-8">
+          <div className="flex flex-col gap-2">
+            <h2 className="pm-h2">How a paid call works</h2>
+            <p className="max-w-[60ch] text-15 text-muted">
+              x402 puts the price inside the request. There is no account to
+              open and no key to rotate.
+            </p>
+          </div>
+          <ol className="grid gap-5 md:grid-cols-3">
+            {paidCallSteps.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex flex-col gap-3 rounded-card border border-line bg-bg p-6"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-13 text-faint">
+                    0{index + 1}
+                  </span>
+                  <span className={stepBadge[step.tone]}>{step.badge}</span>
+                </div>
+                <h3 className="pm-h3 text-xl">{step.title}</h3>
+                <p className="text-15 leading-relaxed text-muted">
+                  {step.body}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-      <AnimatedInView className="mt-10" delay={0.08}>
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-2xl font-semibold">Live paid MCPs</h2>
-          <p className="text-sm text-neutral-400">
-            Production endpoints from maintainers
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredLive.map((mcp) => (
-            <McpCard key={mcp.id} mcp={mcp} />
+      <section className="pm-section border-t border-line">
+        <div className="pm-wrap grid gap-5 lg:grid-cols-2">
+          {audiences.map((audience) => (
+            <div
+              key={audience.href}
+              className="pm-card flex flex-col gap-4.5 p-7"
+            >
+              <span className="pm-eyebrow text-faint">{audience.eyebrow}</span>
+              <h3 className="pm-h3 text-2xl leading-tight">{audience.title}</h3>
+              <CheckList
+                items={audience.points}
+                className="flex flex-col gap-3 text-15 text-muted"
+              />
+              <Link href={audience.href} className="pm-arrow mt-auto">
+                {audience.cta}
+                <ArrowRight />
+              </Link>
+            </div>
           ))}
         </div>
-        {filteredLive.length === 0 ? (
-          <p className="text-sm text-neutral-400">
-            No live MCPs match these filters.
-          </p>
-        ) : null}
-      </AnimatedInView>
+      </section>
 
-      <AnimatedInView className="mt-10" delay={0.12}>
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-2xl font-semibold">PaidMCP examples</h2>
-          <p className="text-sm text-neutral-400">
-            Reference implementations from the PaidMCP team
-          </p>
+      <section className="pm-section border-t border-line">
+        <div className="pm-wrap flex flex-wrap gap-x-16 gap-y-6">
+          <div className="flex flex-[1_1_260px] flex-col gap-2">
+            <h2 className="pm-h2">Questions people ask first</h2>
+            <p className="text-15 text-muted">
+              Short answers, with the details in the guides.
+            </p>
+          </div>
+          <div className="min-w-0 flex-[999_1_520px]">
+            <Faq items={homeFaq} />
+          </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredExamples.map((mcp) => (
-            <McpCard key={mcp.id} mcp={mcp} />
-          ))}
-        </div>
-      </AnimatedInView>
+      </section>
     </main>
   );
 }
