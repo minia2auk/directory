@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Build a paid MCP server: charge per call with x402",
   description:
     "Fork the open PaidMCP template, price each MCP tool in one line and get paid per call in USDC on Base or USDT0 on Plasma. Free on testnet.",
-  alternates: { canonical: "/build" },
+  alternates: { canonical: "/build", types: { "text/markdown": "/build.md" } },
 };
 
 const steps = [

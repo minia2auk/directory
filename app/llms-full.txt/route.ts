@@ -1,4 +1,4 @@
-import { llmsFullTxt } from "../../components/llms";
+import { llmsFullTxt } from "../../components/markdown";
 
 export const dynamic = "force-static";
 

@@ -7,7 +7,10 @@ export const metadata: Metadata = {
   title: "Submit your paid MCP server",
   description:
     "List your x402 MCP server in the PaidMCP directory with one pull request. Build your directory.json entry here and see what CI checks.",
-  alternates: { canonical: "/submit" },
+  alternates: {
+    canonical: "/submit",
+    types: { "text/markdown": "/submit.md" },
+  },
 };
 
 const before = [

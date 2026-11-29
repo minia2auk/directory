@@ -44,9 +44,12 @@ Match the user's task against tool names, descriptions and tags. Prefer
 `live` listings. When several tools fit, compare price per call and say which
 you recommend and why. A listing's page is `https://paidmcp.dev/mcp/<id>`.
 
-For a readable overview instead of JSON, use `https://paidmcp.dev/llms.txt`
-(short map) or `https://paidmcp.dev/llms-full.txt` (every listing with its
-tools, prices and connect config).
+Every page also has a Markdown version at the same URL plus `.md`, for
+example `https://paidmcp.dev/mcp/<id>.md` (tools, prices and connect config
+for one server) and `https://paidmcp.dev/connect.md` (the connect guide). For
+an overview, use `https://paidmcp.dev/llms.txt` (short map) or
+`https://paidmcp.dev/llms-full.txt` (the guides and every listing in one
+file).
 
 ## Connect a server
 

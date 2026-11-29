@@ -25,10 +25,12 @@ The homepage renders these sections separately.
 
 ## For agents and search engines
 
-- `/llms.txt`: a short map of the site for coding agents
-- `/llms-full.txt`: every listing as Markdown, with tools, prices and connect config
+- `/llms.txt`: a short map of the site in the [llms.txt format](https://llmstxt.org/), linking to the Markdown pages below
+- `/llms-full.txt`: the guides and every listing in one Markdown file
+- Markdown versions of every page at the same URL plus `.md` (`/index.md`, `/connect.md`, `/build.md`, `/submit.md`, `/mcp/<id>.md`). The page URL itself also answers in Markdown when the request sends `Accept: text/markdown`. Each HTML page advertises its Markdown version with `<link rel="alternate" type="text/markdown">`, and each Markdown response points back with a canonical `Link` header and is marked `noindex` so search engines index the HTML page only. The text lives in `components/markdown.ts`; keep the guides there in step with the pages.
 - `/directory.json`: the listings and chain table as JSON (CORS open)
-- JSON-LD on the home page (site, listing index, FAQ) and on listing pages (software, price range, breadcrumb)
+- `robots.txt` allows everything and names the AI search crawlers and user-triggered fetchers explicitly
+- JSON-LD on the home page (site, organization, listing index, FAQ) and on listing pages (software, price range, breadcrumb)
 - `skills/paidmcp/SKILL.md`: an agent skill that teaches an agent to find tools here, show prices first and pay only through `paidmcp-client`
 
 The site shows the skill (a hero tab and the "let your agent do it" path on `/connect`) only when `NEXT_PUBLIC_SKILL_INSTALL_CMD` is set to the install command, for example `npx skills add paidmcp/directory`. Set it after you have run that command against the published skill and seen it work.

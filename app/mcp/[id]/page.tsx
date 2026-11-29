@@ -40,7 +40,10 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `/mcp/${mcp.id}` },
+    alternates: {
+      canonical: `/mcp/${mcp.id}`,
+      types: { "text/markdown": `/mcp/${mcp.id}.md` },
+    },
     openGraph: {
       title,
       description,

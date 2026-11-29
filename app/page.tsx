@@ -13,10 +13,16 @@ import {
   stats,
 } from "../components/directory";
 import { ArrowRight, Check } from "../components/icons";
-import { CAPS, SITE_NAME, SITE_URL, SKILL_COMMAND } from "../components/site";
+import {
+  CAPS,
+  GITHUB,
+  SITE_NAME,
+  SITE_URL,
+  SKILL_COMMAND,
+} from "../components/site";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: { "text/markdown": "/index.md" } },
 };
 
 const faq: FaqItem[] = [
@@ -120,6 +126,20 @@ export default function HomePage() {
           url: SITE_URL,
           description:
             "The open directory of paid MCP servers that charge per call over x402.",
+          publisher: { "@id": `${SITE_URL}/#organization` },
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          "@id": `${SITE_URL}/#organization`,
+          name: SITE_NAME,
+          url: SITE_URL,
+          logo: `${SITE_URL}/apple-icon`,
+          description:
+            "Open infrastructure for MCP servers that charge AI agents per call in stablecoins over x402.",
+          sameAs: [GITHUB.org],
         }}
       />
       <JsonLd

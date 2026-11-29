@@ -8,7 +8,10 @@ export const metadata: Metadata = {
   title: "Connect and pay: use paid MCP servers with spend caps",
   description:
     "Connect a paid MCP server in four steps. Start free on Base Sepolia testnet, then pay per call in USDC with per-call, session and daily caps.",
-  alternates: { canonical: "/connect" },
+  alternates: {
+    canonical: "/connect",
+    types: { "text/markdown": "/connect.md" },
+  },
 };
 
 const faq: FaqItem[] = [
@@ -35,8 +38,8 @@ const agentFiles = [
     body: "A short map of the site for coding agents: what PaidMCP is, how to connect and where the data lives.",
   },
   {
-    href: "/llms-full.txt",
-    body: "Every listing as plain Markdown, with its tools, prices and connect config, in one file.",
+    href: "/connect.md",
+    body: "Any page as Markdown: add .md to its URL, or send Accept: text/markdown. The whole site in one file is at /llms-full.txt.",
   },
   {
     href: "/directory.json",
